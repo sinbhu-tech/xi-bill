@@ -1,0 +1,99 @@
+       name        |            action            
+-------------------+------------------------------
+ Administrator     | product:view_cost_price
+ Administrator     | product:view_wholesale_price
+ Administrator     | inventory:create
+ Administrator     | inventory:read
+ Administrator     | inventory:update
+ Administrator     | inventory:delete
+ Administrator     | report:view_sales
+ Administrator     | report:view_inventory
+ Administrator     | report:export
+ Administrator     | inventory:view
+ Administrator     | product:create
+ Administrator     | product:edit
+ Administrator     | product:delete
+ Administrator     | inventory:bulk_update
+ Administrator     | inventory:bulk_import
+ Administrator     | report:view_low_stock
+ Inventory Manager | inventory:create
+ Inventory Manager | inventory:read
+ Inventory Manager | inventory:update
+ Inventory Manager | inventory:delete
+ Inventory Manager | report:view_sales
+ Inventory Manager | report:view_inventory
+ Inventory Manager | report:export
+ Inventory Manager | product:view_cost_price
+ Inventory Manager | product:view_wholesale_price
+ Inventory Manager | inventory:view
+ Inventory Manager | product:create
+ Inventory Manager | product:edit
+ Inventory Manager | product:delete
+ Inventory Manager | inventory:bulk_update
+ Inventory Manager | inventory:bulk_import
+ Inventory Manager | report:view_low_stock
+ Business Owner    | inventory:create
+ Business Owner    | inventory:read
+ Business Owner    | inventory:update
+ Business Owner    | inventory:delete
+ Business Owner    | report:view_sales
+ Business Owner    | report:view_inventory
+ Business Owner    | report:export
+ Business Owner    | product:view_cost_price
+ Business Owner    | product:view_wholesale_price
+ Business Owner    | inventory:view
+ Business Owner    | product:create
+ Business Owner    | product:edit
+ Business Owner    | product:delete
+ Business Owner    | inventory:bulk_update
+ Business Owner    | inventory:bulk_import
+ Business Owner    | report:view_low_stock
+ Store Manager     | variant:edit
+ Business Owner    | dashboard:view
+ Business Owner    | pos:use
+ Business Owner    | pos:refund
+ Business Owner    | customer:create
+ Business Owner    | customer:read
+ Business Owner    | customer:update
+ Business Owner    | customer:delete
+ Business Owner    | employee:create
+ Business Owner    | employee:read
+ Business Owner    | employee:update
+ Business Owner    | employee:delete
+ Business Owner    | employee:manage_login
+ Business Owner    | offer:create
+ Business Owner    | offer:read
+ Business Owner    | offer:update
+ Business Owner    | offer:delete
+ Business Owner    | settings:manage_general
+ Business Owner    | settings:manage_roles
+ Business Owner    | variant:create
+ Business Owner    | variant:edit
+ Administrator     | dashboard:view
+ Administrator     | pos:use
+ Administrator     | pos:refund
+ Administrator     | customer:create
+ Administrator     | customer:read
+ Administrator     | customer:update
+ Administrator     | customer:delete
+ Administrator     | employee:create
+ Administrator     | employee:read
+ Administrator     | employee:update
+ Administrator     | employee:delete
+ Administrator     | employee:manage_login
+ Administrator     | offer:create
+ Administrator     | offer:read
+ Administrator     | offer:update
+ Administrator     | offer:delete
+ Administrator     | settings:manage_general
+ Administrator     | settings:manage_roles
+ Administrator     | variant:create
+ Administrator     | variant:edit
+ Store Manager     | inventory:view
+ Store Manager     | report:view_low_stock
+ Sales Associate   | inventory:view
+ Administrator     | employee:reset_password
+ Business Owner    | employee:reset_password
+ Store Manager     | employee:reset_password
+(95 rows)
+

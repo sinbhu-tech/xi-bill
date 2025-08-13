@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Global Gradient Background */
+body {
+  background: linear-gradient(to bottom right, #f0f4f8, #e0e7ed); /* Light blue-grey gradient */
+  min-height: 100vh; /* Ensure it covers the full viewport height */
+  font-family: 'Inter', sans-serif; /* Ensure Inter font is used */
+}
+
+/* Custom scrollbar for better aesthetics */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #e0e7ed; /* Match background */
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #a78bfa; /* Purple-400 */
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8b5cf6; /* Purple-500 */
+}

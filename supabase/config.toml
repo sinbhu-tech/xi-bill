@@ -1,0 +1,88 @@
+
+[functions.bulk-inventory-validate]
+enabled = true
+verify_jwt = true
+import_map = "./functions/bulk-inventory-validate/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/bulk-inventory-validate/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/bulk-inventory-validate/*.html" ]
+
+[functions.bulk-inventory-commit]
+enabled = true
+verify_jwt = true
+import_map = "./functions/bulk-inventory-commit/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/bulk-inventory-commit/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/bulk-inventory-commit/*.html" ]
+
+[functions.bulk-product-validate]
+enabled = true
+verify_jwt = true
+import_map = "./functions/bulk-product-validate/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/bulk-product-validate/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/bulk-product-validate/*.html" ]
+
+[functions.reset-password]
+enabled = true
+verify_jwt = true
+import_map = "./functions/reset-password/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/reset-password/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/reset-password/*.html" ]
+
+[functions.clear-password-change-flag]
+enabled = true
+verify_jwt = true
+import_map = "./functions/clear-password-change-flag/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/clear-password-change-flag/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/clear-password-change-flag/*.html" ]
+
+[functions.get-email-for-login]
+enabled = true
+verify_jwt = true
+import_map = "./functions/get-email-for-login/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/get-email-for-login/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/get-email-for-login/*.html" ]
+
+[functions.set-new-password]
+enabled = true
+verify_jwt = true
+import_map = "./functions/set-new-password/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/set-new-password/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/set-new-password/*.html" ]
+
+[functions.set-password-and-flag]
+enabled = true
+verify_jwt = true
+import_map = "./functions/set-password-and-flag/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/set-password-and-flag/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/set-password-and-flag/*.html" ]
