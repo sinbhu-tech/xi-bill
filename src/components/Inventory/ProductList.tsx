@@ -7,7 +7,8 @@ import { usePermissions } from '../../hooks/auth/usePermissions';
 
 interface ProductListProps {
   products: ProductWithVariants[];
-  onEditProduct: (product: ProductWithVariants) => void;
+  // --- FIX: The handler now expects a product ID (string) ---
+  onEditProduct: (productId: string) => void;
   onDeactivateProduct: (productId: string, productName: string) => void;
 }
 
@@ -79,7 +80,8 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   {hasPermission('product:edit') && (
-                    <Button variant="ghost" size="icon" title="View & Edit Product" onClick={() => onEditProduct(product)}>
+                    // --- FIX: Pass the product.id to the handler ---
+                    <Button variant="ghost" size="icon" title="View & Edit Product" onClick={() => onEditProduct(product.id)}>
                       <Edit className="h-4 w-4" />
                     </Button>
                   )}

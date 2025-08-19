@@ -1,21 +1,15 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useUser } from '../../context/UserContext';
 import { useSupabaseQuery } from '../common/useSupabaseQuery';
 import { useNotification } from '../../context/NotificationContext';
+import { Employee } from '../../types/common';
 
-// Interface definitions (no changes needed here)
 export interface EmployeeAddData {
   name: string;
   phone: string;
   role_id: string;
   address?: string;
-  id_proof_type?: string;
-  id_proof_number?: string;
-  bank_account_number?: string;
-  bank_ifsc_code?: string;
-  uan_number?: string;
-  pf_account_number?: string;
 }
 export type EmployeeUpdateData = Partial<EmployeeAddData>;
 
@@ -30,59 +24,55 @@ export const useEmployees = () => {
     refetch,
   } = useSupabaseQuery('employees', {
     enabled: !!user?.client_id,
-    // --- FIX #1: Use user.client_id instead of user.client.id ---
     filter: { column: 'client_id', value: user?.client_id || '', operator: 'eq' },
     orderBy: { column: 'name', ascending: true },
     select: '*, roles(name)',
   });
   
+  // This useMemo is now always called, fixing the hook order bug.
+  const filteredEmployees = useMemo(() => {
+    if (!user || !employees) return [];
+    return (employees as Employee[]).filter(employee => employee.user_id !== user.id);
+  }, [employees, user]);
+
   const addEmployee = useCallback(async (employeeData: EmployeeAddData) => {
     if (!user) throw new Error("User not found.");
-    // --- FIX #2: Use user.client_id instead of user.client.id ---
     const { error } = await supabase.from('employees').insert({ ...employeeData, client_id: user.client_id });
-    if (error) { showNotification(`Error: ${error.message}`, 'error'); throw error; }
+    if (error) { showNotification(`Error adding employee: ${error.message}`, 'error'); throw error; }
     showNotification('Employee added successfully!', 'success');
-    refetch(); // Refetch the list after adding
-  }, [user, showNotification, refetch]);
+  }, [user, showNotification]);
   
   const updateEmployee = useCallback(async (employeeId: string, updatedData: EmployeeUpdateData) => {
     const { error } = await supabase.from('employees').update(updatedData).eq('id', employeeId);
     if (error) { showNotification(`Error updating employee: ${error.message}`, 'error'); throw error; }
     showNotification('Employee updated successfully!', 'success');
-    refetch(); // Refetch the list after updating
-  }, [showNotification, refetch]);
+  }, [showNotification]);
 
   const deleteEmployee = useCallback(async (employeeId: string) => {
-    // --- FIX: This now calls our secure Edge Function ---
     const { error } = await supabase.functions.invoke('delete-employee', { 
       body: { employeeId } 
     });
-
     if (error) { 
       showNotification(`Error deleting employee: ${error.message}`, 'error'); 
       throw error; 
     }
     showNotification('Employee deleted successfully!', 'success');
-    refetch();
-  }, [showNotification, refetch]);
+  }, [showNotification]);
   
   const enableLogin = useCallback(async (loginData: { employeeId: string; employeeName: string; role_id: string; role_name: string; client_id: string; }) => {
     const { data, error } = await supabase.functions.invoke('enable-employee-login', { body: loginData });
     if (error) { showNotification(`Error enabling login: ${error.message}`, 'error'); throw error; }
-    showNotification('Login enabled successfully!', 'success');
-    refetch();
     return data;
-  }, [showNotification, refetch]);
+  }, [showNotification]);
 
   const resetPassword = useCallback(async (employeeId: string) => {
     const { data, error } = await supabase.functions.invoke('reset-password', { body: { employeeId } });
     if (error) { showNotification(`Error resetting password: ${error.message}`, 'error'); throw error; }
-    showNotification('Password reset successfully!', 'success');
     return data;
   }, [showNotification]);
 
   return { 
-    employees: (employees || []) as any[],
+    employees: filteredEmployees,
     loading: loading || !user, 
     error,
     addEmployee, 

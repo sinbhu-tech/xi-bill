@@ -6,39 +6,58 @@ import { ArrowLeft, Edit, Plus, Trash2, RefreshCw } from 'lucide-react';
 import { useInventory } from '../../hooks/inventory/useInventory';
 import { useCategories } from '../../hooks/categories/useCategories';
 import { usePermissions } from '../../hooks/auth/usePermissions';
+import { useNotification } from '../../context/NotificationContext'; // Import the notification hook
 import VariantFormModal from './VariantFormModal';
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
+import LoadingSpinner from '../ui/LoadingSpinner';
 
 interface ProductDetailProps {
-  product: ProductWithVariants;
+  productId: string;
   onBack: () => void;
-  refetchAllProducts: () => void;
 }
 
-const ProductDetail: React.FC<ProductDetailProps> = ({ product, onBack, refetchAllProducts }) => {
+const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
   const { hasPermission } = usePermissions();
   const [isEditing, setIsEditing] = useState(false);
-  const [editedProduct, setEditedProduct] = useState(product);
-  const [showVariantModal, setShowVariantModal] = useState(false);
-  const [editingVariant, setEditingVariant] = useState<ProductVariant | null>(null);
-
-  const { categories } = useCategories();
+  const { showNotification } = useNotification(); // Get the notification function
+  
   const { 
+    products,
+    loading,
     updateProduct, 
     addVariant, 
     updateVariant, 
     deactivateVariant, 
     reactivateVariant 
   } = useInventory({ includeInactive: true });
+
+  const product = products.find(p => p.id === productId);
+
+  const [editedProduct, setEditedProduct] = useState(product);
+  const [showVariantModal, setShowVariantModal] = useState(false);
+  const [editingVariant, setEditingVariant] = useState<ProductVariant | null>(null);
+
+  const { categories } = useCategories();
   
-  useEffect(() => { setEditedProduct(product); }, [product]);
+  useEffect(() => { 
+    setEditedProduct(product); 
+  }, [product]);
+
+  if (loading) {
+    return <div className="p-6 flex justify-center"><LoadingSpinner /></div>;
+  }
+
+  if (!product || !editedProduct) {
+    return <div className="p-6 text-center">Product not found. <Button onClick={onBack}>Go Back</Button></div>;
+  }
 
   const handleProductFieldChange = (field: string, value: any) => {
-    setEditedProduct(prev => ({ ...prev, [field]: value as any }));
+    setEditedProduct(prev => prev ? ({ ...prev, [field]: value as any }) : null);
   };
 
   const handleProductUpdateSave = async () => {
+    if (!editedProduct) return;
     await updateProduct(editedProduct.id, {
       name: editedProduct.name,
       description: editedProduct.description,
@@ -49,31 +68,44 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product, onBack, refetchA
       rack: (editedProduct as any).rack,
       is_active: editedProduct.is_active,
     });
-    refetchAllProducts();
     setIsEditing(false);
   };
 
   const handleVariantSubmit = async (formData: any) => {
-    if (editingVariant) {
-      await updateVariant(editingVariant.id, formData);
-    } else {
-      await addVariant(product.id, formData);
+    try {
+      if (editingVariant) {
+        await updateVariant(editingVariant.id, formData);
+      } else {
+        await addVariant(product.id, formData);
+      }
+      setShowVariantModal(false);
+      setEditingVariant(null);
+    } catch (error: any) {
+      if (error.code === '23505') {
+        if (error.message.includes('product_variants_sku_key')) {
+          showNotification('Error: A variant with this SKU already exists.', 'error');
+        } else if (error.message.includes('product_variants_barcode_key')) {
+          showNotification('Error: A variant with this barcode already exists.', 'error');
+        } else if (error.message.includes('unique_product_variant')) {
+          showNotification('Error: A variant with this size and color already exists for this product.', 'error');
+        } else {
+          showNotification('Error: This item already exists.', 'error');
+        }
+      } else {
+        showNotification('An unexpected error occurred. Please try again.', 'error');
+      }
+      console.error("Failed to submit variant:", error);
     }
-    refetchAllProducts();
-    setShowVariantModal(false);
-    setEditingVariant(null);
   };
 
   const handleDeactivateVariant = async (variantId: string) => {
     if (window.confirm('Are you sure you want to deactivate this variant? It will be hidden from sale.')) {
       await deactivateVariant(variantId);
-      refetchAllProducts();
     }
   };
   
   const handleReactivateVariant = async (variantId: string) => {
     await reactivateVariant(variantId);
-    refetchAllProducts();
   };
   
   const renderDisplayView = () => (
@@ -106,8 +138,14 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product, onBack, refetchA
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Input id="product-price" label="Retail Price" type="number" value={editedProduct.price} onChange={e => handleProductFieldChange('price', e.target.value)} />
-        <Input id="product-cost-price" label="Cost Price" type="number" value={(editedProduct as any).cost_price || ''} onChange={e => handleProductFieldChange('cost_price', e.target.value)} />
-        <Input id="product-wholesale-price" label="Wholesale Price" type="number" value={(editedProduct as any).wholesale_price || ''} onChange={e => handleProductFieldChange('wholesale_price', e.target.value)} />
+        
+        {/* --- RBAC FIX: Only show sensitive fields if the user has permission --- */}
+        {hasPermission('product:view_cost_price') && (
+          <Input id="product-cost-price" label="Cost Price" type="number" value={(editedProduct as any).cost_price || ''} onChange={e => handleProductFieldChange('cost_price', e.target.value)} />
+        )}
+        {hasPermission('product:view_wholesale_price') && (
+          <Input id="product-wholesale-price" label="Wholesale Price" type="number" value={(editedProduct as any).wholesale_price || ''} onChange={e => handleProductFieldChange('wholesale_price', e.target.value)} />
+        )}
       </div>
       
       <Input id="product-rack" label="Rack Location" value={(editedProduct as any).rack || ''} onChange={e => handleProductFieldChange('rack', e.target.value)} />

@@ -16,12 +16,13 @@ import { usePermissions } from '../../hooks/auth/usePermissions';
 
 const Inventory: React.FC = () => {
   const { showNotification } = useNotification();
-  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
+  const { hasPermission } = usePermissions();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
   const [showProductFormModal, setShowProductFormModal] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<ProductWithVariants | null>(null);
+  // --- FIX: We now store the ID of the selected product, not the object itself ---
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [showBulkUpdateModal, setShowBulkUpdateModal] = useState(false);
   const [showBulkImportModal, setShowBulkImportModal] = useState(false);
 
@@ -34,6 +35,7 @@ const Inventory: React.FC = () => {
     refetch,
   } = useInventory({ searchTerm, filterStatus });
 
+  // ... (handleDownloadTemplate and handleExport functions remain the same)
   const handleDownloadTemplate = () => {
     const templateData = [
       { sku: 'TSHIRT-M-RED', adjustment_quantity: 10, cost_price: 450.00, retail_price: 999.00, wholesale_price: 750.00, rack: 'Aisle 3, Shelf B', notes: 'Received new shipment' },
@@ -97,14 +99,16 @@ const Inventory: React.FC = () => {
     }
   };
 
-  if (loading) {
+  if (loading && !selectedProductId) {
     return <div className="p-6 flex justify-center"><LoadingSpinner /></div>;
   }
   if (error) {
     return <div className="p-6 text-center text-red-600"><p>Error: {error}</p></div>;
   }
-  if (selectedProduct) {
-    return <ProductDetail product={selectedProduct} onBack={() => setSelectedProduct(null)} refetchAllProducts={refetch} />;
+  
+  // --- FIX: If an ID is selected, render ProductDetail and pass the ID ---
+  if (selectedProductId) {
+    return <ProductDetail productId={selectedProductId} onBack={() => setSelectedProductId(null)} />;
   }
 
   return (
@@ -151,7 +155,8 @@ const Inventory: React.FC = () => {
           </div>
         </div>
       </div>
-      <ProductList products={products} onEditProduct={setSelectedProduct} onDeactivateProduct={handleDeactivateProduct} />
+      {/* --- FIX: Pass the setSelectedProductId function to the list --- */}
+      <ProductList products={products} onEditProduct={setSelectedProductId} onDeactivateProduct={handleDeactivateProduct} />
       {showProductFormModal && (<ProductFormModal isOpen={showProductFormModal} onClose={() => setShowProductFormModal(false)} initialData={null} onSubmit={handleAddProductSubmit} />)}
       {showBulkUpdateModal && (<BulkUpdateModal isOpen={showBulkUpdateModal} onClose={() => setShowBulkUpdateModal(false)} onDownloadTemplate={handleDownloadTemplate} />)}
       {showBulkImportModal && (<BulkImportModal isOpen={showBulkImportModal} onClose={() => setShowBulkImportModal(false)} />)}

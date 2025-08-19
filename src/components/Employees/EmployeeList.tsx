@@ -43,7 +43,7 @@ const EmployeeList: React.FC<EmployeeListProps> = ({ employees, onEdit, onDelete
                 <div className="text-sm text-gray-500">{employee.phone}</div>
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{(employee.roles as any)?.name || 'N/A'}</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">{employee.username || 'N/A'}</td>
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono">{employee.email || 'N/A'}</td>
               <td className="px-6 py-4 whitespace-nowrap">
                 {employee.user_id ? (
                   <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Enabled</span>

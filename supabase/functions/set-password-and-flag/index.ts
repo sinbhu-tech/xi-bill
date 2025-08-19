@@ -3,15 +3,13 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-// --- FIX: Define CORS headers ---
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*', // Or your specific domain for production
+  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
 serve(async (req) => {
-  // --- FIX: Handle preflight OPTIONS request ---
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -37,24 +35,30 @@ serve(async (req) => {
       throw new Error('Password must be at least 6 characters long.');
     }
 
+    // --- FIX: Explicitly merge existing metadata with the new flag ---
+    // This prevents a race condition where other metadata could be wiped
+    // and ensures the update is applied correctly.
+    const newAppMetadata = {
+      ...user.app_metadata, // Preserve all existing app_metadata
+      requires_password_change: false // Set the specific flag to false
+    };
+
     const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
       user.id,
       {
         password: newPassword,
-        app_metadata: { requires_password_change: false }
+        app_metadata: newAppMetadata // Use the newly merged metadata object
       }
     );
 
     if (updateError) throw updateError;
 
-    // --- FIX: Include CORS headers in the success response ---
     return new Response(JSON.stringify({ message: 'Password updated successfully' }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
     });
 
   } catch (error) {
-    // --- FIX: Include CORS headers in the error response ---
     return new Response(JSON.stringify({ error: error.message }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 400,

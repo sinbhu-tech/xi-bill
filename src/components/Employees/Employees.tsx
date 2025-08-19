@@ -1,6 +1,4 @@
-// src/components/Employees/Employees.tsx
-
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { useEmployees, EmployeeAddData, EmployeeUpdateData } from '../../hooks/employees/useEmployees';
 import { Employee } from '../../types/common';
 import EmployeeList from './EmployeeList';
@@ -11,12 +9,12 @@ import Button from '../ui/Button';
 import LoadingSpinner from '../ui/LoadingSpinner';
 import { Plus } from 'lucide-react';
 import { usePermissions } from '../../hooks/auth/usePermissions';
-import { useUser } from '../../context/UserContext'; // CORRECTED: Use the new unified hook
+import { useUser } from '../../context/UserContext';
 
 const Employees: React.FC = () => {
   const { hasPermission } = usePermissions();
-  const { user } = useUser(); // CORRECTED: Use the new unified hook
-  const { employees, loading, addEmployee, updateEmployee, deleteEmployee, enableLogin, resetPassword } = useEmployees();
+  const { user } = useUser();
+  const { employees, loading, addEmployee, updateEmployee, deleteEmployee, enableLogin, resetPassword, refetchEmployees } = useEmployees();
   
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [loginEmployee, setLoginEmployee] = useState<Employee | null>(null);
@@ -24,11 +22,6 @@ const Employees: React.FC = () => {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [passwordInfo, setPasswordInfo] = useState<{username: string, tempPassword?: string} | null>(null);
   const [resettingId, setResettingId] = useState<string | null>(null);
-
-  const filteredEmployees = useMemo(() => {
-    if (!user) return employees;
-    return employees.filter(employee => employee.user_id !== user.id);
-  }, [employees, user]);
 
   const handleAddClick = () => {
     setEditingEmployee(null);
@@ -54,13 +47,15 @@ const Employees: React.FC = () => {
       }
       setIsEditModalOpen(false);
       setEditingEmployee(null);
+      refetchEmployees(); // Ensure list is up to date
     } catch (error) {
       console.error("Failed to save employee:", error);
     }
   };
 
+  // --- FIX: This now passes the employee ID to the delete function ---
   const handleDelete = async (employee: Employee) => {
-    if (window.confirm(`Are you sure you want to delete ${employee.name}?`)) {
+    if (window.confirm(`Are you sure you want to delete ${employee.name}? This will also delete their login account.`)) {
       await deleteEmployee(employee.id);
     }
   };
@@ -80,7 +75,7 @@ const Employees: React.FC = () => {
       setResettingId(employee.id);
       try {
         const result = await resetPassword(employee.id);
-        setPasswordInfo({ username: employee.username || '', tempPassword: result.tempPassword });
+        setPasswordInfo({ username: employee.email || 'N/A', tempPassword: result.tempPassword });
       } catch(error) {
         console.error("Failed to reset password:", error);
       } finally {
@@ -102,7 +97,7 @@ const Employees: React.FC = () => {
         <LoadingSpinner />
       ) : (
         <EmployeeList 
-          employees={filteredEmployees} 
+          employees={employees} 
           onEdit={handleEditClick} 
           onDelete={handleDelete}
           onEnableLogin={handleEnableLoginClick}

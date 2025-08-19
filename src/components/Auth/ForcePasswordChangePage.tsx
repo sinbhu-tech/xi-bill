@@ -9,6 +9,7 @@ const ForcePasswordChangePage: React.FC = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [updateSuccess, setUpdateSuccess] = useState(false);
   const navigate = useNavigate();
   const { showNotification } = useNotification();
 
@@ -24,19 +25,15 @@ const ForcePasswordChangePage: React.FC = () => {
     }
 
     setLoading(true);
+
     try {
-      // --- FIX APPLIED HERE ---
-      // We now call the secure Edge Function to perform the update.
       const { error } = await supabase.functions.invoke('set-password-and-flag', {
         body: { newPassword }
       });
       
       if (error) throw error;
       
-      showNotification('Password updated! Please log in with your new password.', 'success');
-      
-      //await supabase.auth.signOut();
-      navigate('/login');
+      setUpdateSuccess(true); 
 
     } catch (err: any) {
       showNotification(`Error: ${err.message}`, 'error');
@@ -44,6 +41,40 @@ const ForcePasswordChangePage: React.FC = () => {
       setLoading(false);
     }
   };
+
+  // FIX: This function now uses a multi-step, aggressive client-side clearing strategy
+  // to directly address the consequences of the global session invalidation.
+  const handleLoginRedirect = async () => {
+    // Step 1: Tell the Supabase client library to clear its current session from memory.
+    // This is the official method for client-side logout without a server call.
+    await supabase.auth.setSession({ access_token: '', refresh_token: '' });
+
+    // Step 2 (Failsafe): Manually purge any Supabase auth tokens from the browser's localStorage.
+    // This provides a second layer of cleaning to ensure no stale data persists.
+    Object.keys(localStorage).forEach(key => {
+      if (key.startsWith('sb-') && key.includes('-auth-token')) {
+        localStorage.removeItem(key);
+      }
+    });
+
+    // Step 3: Perform a hard browser redirect. This forces a full page reload,
+    // clearing any in-memory React state and ensuring a fresh start from the login page.
+    window.location.href = '/login';
+  };
+
+  if (updateSuccess) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gray-100">
+        <div className="p-8 bg-white rounded-lg shadow-md w-full max-w-sm text-center">
+          <h2 className="text-2xl font-bold text-gray-800 mb-4">Success!</h2>
+          <p className="text-gray-600 mb-6">Your password has been updated. Please log in again with your new credentials.</p>
+          <Button onClick={handleLoginRedirect} className="w-full">
+            Proceed to Login
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-100">
