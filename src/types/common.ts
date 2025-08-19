@@ -53,16 +53,18 @@ export interface Offer {
   client_id: string;
   name: string;
   description: string | null;
-  type: 'percentage' | 'flat_amount' | 'buy_x_get_y'; // Matches DB text
-  value: number; // numeric(10,2)
-  min_amount: number; // numeric(10,2) - Ensure this is number in TS
-  min_quantity: number; // int4 - Ensure this is number in TS
+  offer_type: 'PERCENTAGE' | 'FLAT_AMOUNT' | 'BOGO_X_Y' | 'FLAT_OFF_X';
+  application_scope: 'GENERAL' | 'PRODUCT_SPECIFIC'; // This line is added
+  value: number;
+  buy_quantity: number;
+  get_quantity: number;
   start_date: string;
   end_date: string;
   is_active: boolean;
   created_at: string;
   updated_at: string | null;
 }
+
 
 export interface Sale {
   id: string;
