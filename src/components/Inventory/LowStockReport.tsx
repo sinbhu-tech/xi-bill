@@ -22,13 +22,13 @@ const LowStockReport: React.FC = () => {
       <h1 className="text-2xl font-bold text-gray-800">Low Stock Report</h1>
       <div className="bg-white rounded-lg shadow-md overflow-hidden">
         <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+          <thead className="bg-purple-300">
             <tr>
-              <th className="p-3 text-left">Product</th>
-              <th className="p-3 text-left">SKU</th>
-              <th className="p-3 text-left">Size / Color</th>
-              <th className="p-3 text-left">Stock / Threshold</th>
-              <th className="p-3 text-right">Actions</th>
+              <th className="p-3 text-left uppercase">Product</th>
+              <th className="p-3 text-left uppercase">SKU</th>
+              <th className="p-3 text-left uppercase">Size / Color</th>
+              <th className="p-3 text-left uppercase">Stock / Threshold</th>
+              <th className="p-3 text-right uppercase">Actions</th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">

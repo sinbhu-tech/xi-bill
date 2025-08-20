@@ -14,11 +14,11 @@ interface VariantFormProps {
 }
 
 const VariantForm: React.FC<VariantFormProps> = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
-  const [size, setSize] = useState(initialData?.size || '');
+  const [size, setSize] = useState(initialData?.size.toString() || 'Free');
   const [color, setColor] = useState(initialData?.color || '');
   const [sku, setSku] = useState(initialData?.sku || '');
   const [barcode, setBarcode] = useState(initialData?.barcode || '');
-  const [stock, setStock] = useState(initialData?.stock.toString() || '0');
+  const [stock, setStock] = useState(initialData?.stock.toString() || '10');
   const [lowStockThreshold, setLowStockThreshold] = useState(initialData?.low_stock_threshold.toString() || '10');
   const [isActive, setIsActive] = useState(initialData?.is_active ?? true);
 
@@ -30,7 +30,7 @@ const VariantForm: React.FC<VariantFormProps> = ({ initialData, onSubmit, onCanc
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit({
-      size,
+      size: size || 'Free',
       color,
       sku: sku || null,
       barcode: barcode || null,
@@ -43,7 +43,7 @@ const VariantForm: React.FC<VariantFormProps> = ({ initialData, onSubmit, onCanc
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
-        <Input id="variant-size" label="Size *" value={size} onChange={(e) => setSize(e.target.value)} required />
+        <Input id="variant-size" label="Size" value={size} onChange={(e) => setSize(e.target.value)} />
         <Input id="variant-color" label="Color *" value={color} onChange={(e) => setColor(e.target.value)} required />
       </div>
       <Input id="variant-sku" label="SKU" value={sku} onChange={(e) => setSku(e.target.value)} />

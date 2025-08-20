@@ -54,13 +54,13 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
   return (
     <div className="bg-white rounded-lg shadow-md overflow-hidden">
       <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
+        <thead className="bg-purple-300">
           <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Product</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Selling Price</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Rack</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Variants</th>
-            <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+            <th className="px-6 py-3 text-left text-s font-large text-black bold uppercase">Product</th>
+            <th className="px-6 py-3 text-left text-s font-large text-black bold uppercase">Selling Price</th>
+            <th className="px-6 py-3 text-left text-s font-large text-black bold uppercase">Rack</th>
+            <th className="px-6 py-3 text-left text-s font-large text-black bold uppercase">Variants</th>
+            <th className="px-6 py-3 text-right text-s font-large text-black bold uppercase">Actions</th>
           </tr>
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">

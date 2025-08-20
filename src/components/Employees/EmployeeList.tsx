@@ -26,13 +26,13 @@ const EmployeeList: React.FC<EmployeeListProps> = ({ employees, onEdit, onDelete
   return (
     <div className="bg-white shadow rounded-lg overflow-hidden">
       <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
+        <thead className="bg-purple-300">
           <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Username</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Login Access</th>
-            <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+            <th className="px-6 py-3 text-left text-s font-large text-black bold uppercase">Name</th>
+            <th className="px-6 py-3 text-left text-s font-large text-black bold uppercase">Role</th>
+            <th className="px-6 py-3 text-left text-s font-large text-black bold uppercase">Username</th>
+            <th className="px-6 py-3 text-left text-s font-large text-black bold uppercase">Login Access</th>
+            <th className="px-6 py-3 text-right text-s font-large text-black bold uppercase">Actions</th>
           </tr>
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">
