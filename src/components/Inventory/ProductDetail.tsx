@@ -1,26 +1,32 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ProductWithVariants } from '../../hooks/inventory/useInventory';
 import { ProductVariant } from '../../types/common';
 import Button from '../ui/Button';
-import { ArrowLeft, Edit, Plus, Trash2, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Edit, Plus, Trash2, RefreshCw, ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { useInventory } from '../../hooks/inventory/useInventory';
 import { useCategories } from '../../hooks/categories/useCategories';
 import { usePermissions } from '../../hooks/auth/usePermissions';
-import { useNotification } from '../../context/NotificationContext'; // Import the notification hook
+import { useNotification } from '../../context/NotificationContext';
 import VariantFormModal from './VariantFormModal';
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
 import LoadingSpinner from '../ui/LoadingSpinner';
+import ProductInfoPopover from './ProductInfoPopover';
 
 interface ProductDetailProps {
   productId: string;
   onBack: () => void;
 }
 
+type SortConfig = {
+  key: keyof ProductVariant;
+  direction: 'ascending' | 'descending';
+} | null;
+
 const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
   const { hasPermission } = usePermissions();
   const [isEditing, setIsEditing] = useState(false);
-  const { showNotification } = useNotification(); // Get the notification function
+  const { showNotification } = useNotification();
   
   const { 
     products,
@@ -37,12 +43,53 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
   const [editedProduct, setEditedProduct] = useState(product);
   const [showVariantModal, setShowVariantModal] = useState(false);
   const [editingVariant, setEditingVariant] = useState<ProductVariant | null>(null);
+  const [sortConfig, setSortConfig] = useState<SortConfig>(null);
 
   const { categories } = useCategories();
   
   useEffect(() => { 
     setEditedProduct(product); 
   }, [product]);
+
+  const sortedVariants = useMemo(() => {
+    if (!product?.variants) return [];
+    let sortableItems = [...product.variants];
+    if (sortConfig !== null) {
+      sortableItems.sort((a, b) => {
+        const aValue = a[sortConfig.key];
+        const bValue = b[sortConfig.key];
+        if (aValue === null || aValue === undefined) return 1;
+        if (bValue === null || bValue === undefined) return -1;
+        if (aValue < bValue) {
+          return sortConfig.direction === 'ascending' ? -1 : 1;
+        }
+        if (aValue > bValue) {
+          return sortConfig.direction === 'ascending' ? 1 : -1;
+        }
+        return 0;
+      });
+    }
+    return sortableItems;
+  }, [product?.variants, sortConfig]);
+
+  const requestSort = (key: keyof ProductVariant) => {
+    let direction: 'ascending' | 'descending' = 'ascending';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
+      direction = 'descending';
+    }
+    setSortConfig({ key, direction });
+  };
+
+  // --- FIX: This component now renders the correct sort icon ---
+  const SortIcon = ({ columnKey }: { columnKey: keyof ProductVariant }) => {
+    if (!sortConfig || sortConfig.key !== columnKey) {
+      return <ArrowUpDown className="h-4 w-4 ml-2 inline text-gray-400" />;
+    }
+    if (sortConfig.direction === 'ascending') {
+      return <ArrowUp className="h-4 w-4 ml-2 inline" />;
+    }
+    return <ArrowDown className="h-4 w-4 ml-2 inline" />;
+  };
 
   if (loading) {
     return <div className="p-6 flex justify-center"><LoadingSpinner /></div>;
@@ -138,8 +185,6 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Input id="product-price" label="Retail Price" type="number" value={editedProduct.price} onChange={e => handleProductFieldChange('price', e.target.value)} />
-        
-        {/* --- RBAC FIX: Only show sensitive fields if the user has permission --- */}
         {hasPermission('product:view_cost_price') && (
           <Input id="product-cost-price" label="Cost Price" type="number" value={(editedProduct as any).cost_price || ''} onChange={e => handleProductFieldChange('cost_price', e.target.value)} />
         )}
@@ -150,7 +195,7 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
       
       <Input id="product-rack" label="Rack Location" value={(editedProduct as any).rack || ''} onChange={e => handleProductFieldChange('rack', e.target.value)} />
       <div className="flex items-center space-x-2">
-        <input id="product-is-active" type="checkbox" checked={editedProduct.is_active} onChange={e => handleProductFieldChange('is_active', e.target.checked)} className="h-4 w-4 text-purple-600 rounded" />
+        <input id="product-is-active" type="checkbox" checked={editedProduct.is_active} onChange={e => handleProductFieldChange('is_active', e.target.checked)} className="h-4 w-4 rounded" />
         <label htmlFor="product-is-active" className="text-sm font-medium">Product is Active</label>
       </div>
       <div className="flex justify-end"><Button onClick={handleProductUpdateSave}>Save Changes</Button></div>
@@ -163,7 +208,10 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
 
       <div className="bg-white p-6 rounded-lg shadow-md">
         <div className="flex justify-between items-start mb-4">
-          <h2 className="text-xl font-bold text-gray-800">Product Details</h2>
+          <div className="flex items-center">
+            <h2 className="text-xl font-bold text-gray-800">{product.name}</h2>
+            <ProductInfoPopover product={product} />
+          </div>
           {hasPermission('product:edit') && (
             <Button variant="outline" size="sm" onClick={() => setIsEditing(!isEditing)} icon={<Edit className="h-4 w-4" />}>
               {isEditing ? 'Cancel' : 'Edit Details'}
@@ -183,10 +231,17 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 text-sm">
             <thead className="bg-gray-50">
-                <tr><th className="px-4 py-2 text-left">Size / Color</th><th className="px-4 py-2 text-left">SKU</th><th className="px-4 py-2 text-left">Stock</th><th className="px-4 py-2 text-left">Status</th><th className="px-4 py-2 text-right">Actions</th></tr>
+                <tr>
+                  {/* --- FIX: Updated table headers to use the new SortIcon component --- */}
+                  <th className="px-4 py-2 text-left"><button onClick={() => requestSort('size')} className="font-medium text-gray-500 uppercase flex items-center">Size / Color<SortIcon columnKey="size" /></button></th>
+                  <th className="px-4 py-2 text-left"><button onClick={() => requestSort('sku')} className="font-medium text-gray-500 uppercase flex items-center">SKU<SortIcon columnKey="sku" /></button></th>
+                  <th className="px-4 py-2 text-left"><button onClick={() => requestSort('stock')} className="font-medium text-gray-500 uppercase flex items-center">Stock<SortIcon columnKey="stock" /></button></th>
+                  <th className="px-4 py-2 text-left"><button onClick={() => requestSort('is_active')} className="font-medium text-gray-500 uppercase flex items-center">Status<SortIcon columnKey="is_active" /></button></th>
+                  <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Actions</th>
+                </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {product.variants.map(variant => (
+              {sortedVariants.map(variant => (
                 <tr key={variant.id} className={!variant.is_active ? 'bg-gray-50 text-gray-500' : ''}>
                   <td className="px-4 py-2">{variant.size} / {variant.color}</td>
                   <td className="px-4 py-2">{variant.sku}</td>

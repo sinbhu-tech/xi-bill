@@ -1,33 +1,32 @@
 import React, { useState } from 'react';
-import { Package as PackageIcon, Edit, Trash2, ChevronDown, ChevronUp, ListPlus } from 'lucide-react';
-import { ProductWithVariants } from '../../hooks/inventory/useInventory';
+import { Package as PackageIcon, Edit, Trash2, ChevronDown, ChevronUp, ListPlus, ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { ProductWithVariants, ProductSortConfig } from '../../hooks/inventory/useInventory';
 import Button from '../ui/Button';
 import { useReorder } from '../../context/ReorderContext';
 import { usePermissions } from '../../hooks/auth/usePermissions';
+import ProductInfoPopover from './ProductInfoPopover';
+import { Product } from '../../types/common';
 
 interface ProductListProps {
   products: ProductWithVariants[];
-  // --- FIX: The handler now expects a product ID (string) ---
   onEditProduct: (productId: string) => void;
   onDeactivateProduct: (productId: string, productName: string) => void;
+  // --- NEW: Accept sorting props ---
+  sortConfig: ProductSortConfig;
+  requestSort: (key: keyof Product) => void;
 }
 
 const formatDateTime = (isoString: string | null) => {
   if (!isoString) return 'N/A';
   try {
     const date = new Date(isoString);
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    const hours = String(date.getHours()).padStart(2, '0');
-    const minutes = String(date.getMinutes()).padStart(2, '0');
-    return `${day}-${month}-${year} ${hours}:${minutes}`;
+    return date.toLocaleString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   } catch (e) {
     return 'Invalid Date';
   }
 };
 
-const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDeactivateProduct }) => {
+const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDeactivateProduct, sortConfig, requestSort }) => {
   const [expandedProducts, setExpandedProducts] = useState<Set<string>>(new Set());
   const { addItem, isInList } = useReorder();
   const { hasPermission } = usePermissions();
@@ -39,6 +38,17 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
       else newSet.add(productId);
       return newSet;
     });
+  };
+
+  // --- NEW: Helper component for rendering sort icons ---
+  const SortIcon = ({ columnKey }: { columnKey: keyof Product }) => {
+    if (!sortConfig || sortConfig.key !== columnKey) {
+      return <ArrowUpDown className="h-4 w-4 ml-2 inline text-gray-400" />;
+    }
+    if (sortConfig.direction === 'ascending') {
+      return <ArrowUp className="h-4 w-4 ml-2 inline" />;
+    }
+    return <ArrowDown className="h-4 w-4 ml-2 inline" />;
   };
 
   if (products.length === 0) {
@@ -54,13 +64,14 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
   return (
     <div className="bg-white rounded-lg shadow-md overflow-hidden">
       <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-purple-300">
+        {/* --- FIX: Updated table headers to be clickable buttons for sorting --- */}
+        <thead className="bg-gray-50">
           <tr>
-            <th className="px-6 py-3 text-left text-s font-large text-black bold uppercase">Product</th>
-            <th className="px-6 py-3 text-left text-s font-large text-black bold uppercase">Selling Price</th>
-            <th className="px-6 py-3 text-left text-s font-large text-black bold uppercase">Rack</th>
-            <th className="px-6 py-3 text-left text-s font-large text-black bold uppercase">Variants</th>
-            <th className="px-6 py-3 text-right text-s font-large text-black bold uppercase">Actions</th>
+            <th className="px-6 py-3 text-left text-xs uppercase"><button onClick={() => requestSort('name')} className="font-medium text-gray-500 flex items-center">Product<SortIcon columnKey="name" /></button></th>
+            <th className="px-6 py-3 text-left text-xs uppercase"><button onClick={() => requestSort('price')} className="font-medium text-gray-500 flex items-center">Selling Price<SortIcon columnKey="price" /></button></th>
+            <th className="px-6 py-3 text-left text-xs uppercase"><button onClick={() => requestSort('rack')} className="font-medium text-gray-500 flex items-center">Rack<SortIcon columnKey="rack" /></button></th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Variants</th>
+            <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
           </tr>
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">
@@ -68,7 +79,10 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
             <React.Fragment key={product.id}>
               <tr className="hover:bg-gray-50">
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="font-medium text-gray-900">{product.name}</div>
+                  <div className="flex items-center">
+                    <span className="font-medium text-gray-900">{product.name}</span>
+                    <ProductInfoPopover product={product} />
+                  </div>
                   <div className="text-sm text-gray-500">{(product as any).categories?.name || 'N/A'}</div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₹{product.price.toLocaleString('en-IN')}</td>
@@ -80,7 +94,6 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   {hasPermission('product:edit') && (
-                    // --- FIX: Pass the product.id to the handler ---
                     <Button variant="ghost" size="icon" title="View & Edit Product" onClick={() => onEditProduct(product.id)}>
                       <Edit className="h-4 w-4" />
                     </Button>
@@ -99,31 +112,18 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
                       <table className="min-w-full text-sm">
                         <thead className="bg-gray-200 text-xs uppercase">
                           <tr>
-                            <th className="p-2 text-left">Size / Color</th>
-                            <th className="p-2 text-left">SKU</th>
-                            <th className="p-2 text-left">Stock</th>
-                            <th className="p-2 text-left">Status</th>
-                            <th className="p-2 text-left">Last Updated</th>
-                            <th className="p-2 text-right">Add to List</th>
+                            <th className="p-2 text-left">Size / Color</th><th className="p-2 text-left">SKU</th><th className="p-2 text-left">Stock</th><th className="p-2 text-left">Status</th><th className="p-2 text-left">Last Updated</th><th className="p-2 text-right">Add to List</th>
                           </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
                           {product.variants.map(variant => (
                             <tr key={variant.id} className={!variant.is_active ? 'bg-gray-100 text-gray-400' : ''}>
-                              <td className="p-2">{variant.size} / {variant.color}</td>
-                              <td className="p-2">{variant.sku || 'N/A'}</td>
-                              <td className="p-2 font-medium">{variant.stock}</td>
-                              <td className="p-2">
-                                <span className={`px-2 py-1 text-xs font-semibold rounded-full ${variant.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                                  {variant.is_active ? 'Active' : 'Inactive'}
-                                </span>
-                              </td>
+                              <td className="p-2">{variant.size} / {variant.color}</td><td className="p-2">{variant.sku || 'N/A'}</td><td className="p-2 font-medium">{variant.stock}</td>
+                              <td className="p-2"><span className={`px-2 py-1 text-xs font-semibold rounded-full ${variant.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{variant.is_active ? 'Active' : 'Inactive'}</span></td>
                               <td className="p-2 text-gray-500">{formatDateTime(variant.updated_at)}</td>
                               <td className="p-2 text-right">
                                 {hasPermission('variant:edit') && (
-                                  <Button variant="ghost" size="icon" onClick={() => addItem(variant)} disabled={isInList(variant.id)} title="Add to Reorder List">
-                                    <ListPlus className="h-4 w-4 text-purple-600" />
-                                  </Button>
+                                  <Button variant="ghost" size="icon" onClick={() => addItem(variant)} disabled={isInList(variant.id)} title="Add to Reorder List"><ListPlus className="h-4 w-4 text-purple-600" /></Button>
                                 )}
                               </td>
                             </tr>

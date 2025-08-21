@@ -6,13 +6,14 @@ export interface Product {
   client_id: string;
   name: string;
   description: string | null;
-  category_id: string | null; // FK to categories
-  price: number; // Base price from product, variants can have their own price if needed
-  cost_price: number | null; // Base cost price
+  category_id: string | null;
+  price: number;
+  cost_price: number | null;
+  wholesale_price: number | null; 
+  rack: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string | null;
-  // Removed: barcode, stock, low_stock_threshold - these are now on ProductVariant
 }
 
 export interface ProductVariant {

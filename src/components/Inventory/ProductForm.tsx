@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Product } from '../../types/common';
 import { ProductFormData, ProductUpdateData } from '../../hooks/inventory/useInventory';
-import { useCategories } from '../../hooks/categories/useCategories'; // Import the new hook
+import { useCategories } from '../../hooks/categories/useCategories';
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
@@ -21,7 +21,6 @@ const ProductForm: React.FC<ProductFormProps> = ({
   onCancel,
   isSubmitting = false,
 }) => {
-  // Use the new, dedicated hook to get categories
   const { categories, loading: categoriesLoading } = useCategories();
 
   const [name, setName] = useState(initialData?.name || '');
@@ -29,12 +28,12 @@ const ProductForm: React.FC<ProductFormProps> = ({
   const [categoryId, setCategoryId] = useState(initialData?.category_id || '');
   const [price, setPrice] = useState(initialData?.price.toString() || '');
   const [costPrice, setCostPrice] = useState(initialData?.cost_price?.toString() || '');
+  const [wholesalePrice, setWholesalePrice] = useState(initialData?.wholesale_price?.toString() || '');
+  // --- FIX: Add state for rack location ---
+  const [rackLocation, setRackLocation] = useState(initialData?.rack || '');
   const [isActive, setIsActive] = useState(initialData?.is_active ?? true);
 
-  const [errors, setErrors] = useState({
-    name: '',
-    price: '',
-  });
+  const [errors, setErrors] = useState({ name: '', price: '' });
 
   useEffect(() => {
     if (initialData) {
@@ -43,13 +42,18 @@ const ProductForm: React.FC<ProductFormProps> = ({
       setCategoryId(initialData.category_id || '');
       setPrice(initialData.price.toString());
       setCostPrice(initialData.cost_price?.toString() || '');
+      setWholesalePrice(initialData.wholesale_price?.toString() || '');
+      setRackLocation(initialData.rack || ''); // Populate on edit
       setIsActive(initialData.is_active);
     } else {
+      // Reset all fields for a new product
       setName('');
       setDescription('');
       setCategoryId('');
       setPrice('');
       setCostPrice('');
+      setWholesalePrice('');
+      setRackLocation('');
       setIsActive(true);
     }
   }, [initialData]);
@@ -74,16 +78,17 @@ const ProductForm: React.FC<ProductFormProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (validate()) {
-      onSubmit(
-        {
-          name: name.trim(),
-          description: description.trim() || null,
-          category_id: categoryId || null,
-          price: parseFloat(price),
-          cost_price: parseFloat(costPrice) || null,
-          is_active: isActive,
-        }
-      );
+      onSubmit({
+        name: name.trim(),
+        description: description.trim() || null,
+        category_id: categoryId || null,
+        price: parseFloat(price),
+        cost_price: parseFloat(costPrice) || null,
+        wholesale_price: parseFloat(wholesalePrice) || null,
+        // --- FIX: Include rack location in the submitted data ---
+        rack: rackLocation.trim() || null,
+        is_active: isActive,
+      });
     }
   };
 
@@ -92,7 +97,6 @@ const ProductForm: React.FC<ProductFormProps> = ({
       <Input
         id="product-name"
         label="Product Name *"
-        type="text"
         value={name}
         onChange={(e) => setName(e.target.value)}
         error={errors.name}
@@ -113,7 +117,7 @@ const ProductForm: React.FC<ProductFormProps> = ({
           id="product-category"
           value={categoryId}
           onChange={(e) => setCategoryId(e.target.value)}
-          className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+          className="w-full p-2 border rounded-md"
           disabled={categoriesLoading}
         >
           <option value="">Select a category</option>
@@ -121,10 +125,9 @@ const ProductForm: React.FC<ProductFormProps> = ({
             <option key={cat.id} value={cat.id}>{cat.name}</option>
           ))}
         </select>
-        {categoriesLoading && <p className="text-sm text-gray-500 mt-1">Loading categories...</p>}
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Input
           id="product-price"
           label="Selling Price (₹) *"
@@ -143,7 +146,24 @@ const ProductForm: React.FC<ProductFormProps> = ({
           onChange={(e) => setCostPrice(e.target.value)}
           step="0.01"
         />
+        <Input
+          id="product-wholesale-price"
+          label="Wholesale Price (₹)"
+          type="number"
+          value={wholesalePrice}
+          onChange={(e) => setWholesalePrice(e.target.value)}
+          step="0.01"
+        />
       </div>
+
+      {/* --- FIX: Added the new Rack Location input field --- */}
+      <Input
+        id="product-rack-location"
+        label="Rack Location"
+        type="text"
+        value={rackLocation}
+        onChange={(e) => setRackLocation(e.target.value)}
+      />
 
       <div className="flex items-center space-x-2">
         <input
@@ -151,29 +171,18 @@ const ProductForm: React.FC<ProductFormProps> = ({
           type="checkbox"
           checked={isActive}
           onChange={(e) => setIsActive(e.target.checked)}
-          className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
+          className="h-4 w-4 rounded"
         />
         <label htmlFor="product-is-active" className="text-sm font-medium text-gray-700">
           Is Active
         </label>
       </div>
 
-      <div className="flex space-x-3 mt-6">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          disabled={isSubmitting}
-          className="flex-1"
-        >
+      <div className="flex justify-end space-x-2 pt-4 mt-4 border-t">
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
           Cancel
         </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={isSubmitting}
-          className="flex-1"
-        >
+        <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Saving...' : (initialData ? 'Update Product' : 'Add Product')}
         </Button>
       </div>

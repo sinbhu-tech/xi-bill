@@ -4,7 +4,7 @@ import { useNotification } from '../../context/NotificationContext';
 import Button from '../ui/Button';
 import LoadingSpinner from '../ui/LoadingSpinner';
 import Input from '../ui/Input';
-import { useInventory, ProductFormData, ProductWithVariants } from '../../hooks/inventory/useInventory';
+import { useInventory, ProductFormData, ProductWithVariants, ProductSortConfig } from '../../hooks/inventory/useInventory';
 import ProductList from './ProductList';
 import ProductFormModal from './ProductFormModal';
 import ProductDetail from './ProductDetail';
@@ -13,15 +13,17 @@ import BulkImportModal from './BulkImportModal';
 import { exportToCsv } from '../../utils/exportToCsv';
 import Papa from 'papaparse';
 import { usePermissions } from '../../hooks/auth/usePermissions';
+import { Product } from '../../types/common';
 
 const Inventory: React.FC = () => {
   const { showNotification } = useNotification();
   const { hasPermission } = usePermissions();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('active');
+  // --- NEW: Add state to manage the sorting of the product list ---
+  const [sortConfig, setSortConfig] = useState<ProductSortConfig>({ key: 'created_at', direction: 'descending' });
   const [showProductFormModal, setShowProductFormModal] = useState(false);
-  // --- FIX: We now store the ID of the selected product, not the object itself ---
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [showBulkUpdateModal, setShowBulkUpdateModal] = useState(false);
   const [showBulkImportModal, setShowBulkImportModal] = useState(false);
@@ -33,14 +35,19 @@ const Inventory: React.FC = () => {
     addProduct,
     deactivateProductVariants,
     refetch,
-  } = useInventory({ searchTerm, filterStatus });
+  } = useInventory({ searchTerm, filterStatus, sortConfig }); // Pass sortConfig to the hook
 
-  // ... (handleDownloadTemplate and handleExport functions remain the same)
+  // --- NEW: Function to handle sort requests from the list component ---
+  const requestSort = (key: keyof Product) => {
+    let direction: 'ascending' | 'descending' = 'ascending';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
+      direction = 'descending';
+    }
+    setSortConfig({ key, direction });
+  };
+
   const handleDownloadTemplate = () => {
-    const templateData = [
-      { sku: 'TSHIRT-M-RED', adjustment_quantity: 10, cost_price: 450.00, retail_price: 999.00, wholesale_price: 750.00, rack: 'Aisle 3, Shelf B', notes: 'Received new shipment' },
-      { sku: 'JEANS-L-BLUE', adjustment_quantity: -2, cost_price: '', retail_price: '', wholesale_price: '', rack: 'Aisle 1, Shelf C', notes: 'Damaged goods return' }
-    ];
+    const templateData = [ { sku: 'TSHIRT-M-RED', adjustment_quantity: 10, cost_price: 450.00, retail_price: 999.00, wholesale_price: 750.00, rack: 'Aisle 3, Shelf B', notes: 'Received new shipment' }, { sku: 'JEANS-L-BLUE', adjustment_quantity: -2, cost_price: '', retail_price: '', wholesale_price: '', rack: 'Aisle 1, Shelf C', notes: 'Damaged goods return' } ];
     const csv = Papa.unparse(templateData);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
@@ -60,18 +67,7 @@ const Inventory: React.FC = () => {
     }
     const dataToExport = products.flatMap(p => 
       p.variants.map(v => ({
-        ProductName: p.name,
-        Category: (p as any).categories?.name || 'N/A',
-        SKU: v.sku,
-        Size: v.size,
-        Color: v.color,
-        Stock: v.stock,
-        IsActive: v.is_active,
-        RetailPrice: (p as any).price,
-        CostPrice: (p as any).cost_price,
-        WholesalePrice: (p as any).wholesale_price,
-        Barcode: v.barcode,
-        RackLocation: (p as any).rack,
+        ProductName: p.name, Category: (p as any).categories?.name || 'N/A', SKU: v.sku, Size: v.size, Color: v.color, Stock: v.stock, IsActive: v.is_active, RetailPrice: (p as any).price, CostPrice: (p as any).cost_price, WholesalePrice: (p as any).wholesale_price, Barcode: v.barcode, RackLocation: (p as any).rack,
       }))
     );
     exportToCsv({ filename: `inventory-export-${new Date().toISOString().split('T')[0]}`, data: dataToExport });
@@ -106,7 +102,6 @@ const Inventory: React.FC = () => {
     return <div className="p-6 text-center text-red-600"><p>Error: {error}</p></div>;
   }
   
-  // --- FIX: If an ID is selected, render ProductDetail and pass the ID ---
   if (selectedProductId) {
     return <ProductDetail productId={selectedProductId} onBack={() => setSelectedProductId(null)} />;
   }
@@ -131,32 +126,20 @@ const Inventory: React.FC = () => {
           </div>
           <div className="flex items-center space-x-2 mt-4 md:mt-0">
              <span className="text-sm font-medium text-gray-600">Show:</span>
-             <Button 
-                variant={filterStatus === 'all' ? 'primary' : 'outline'} 
-                onClick={() => setFilterStatus('all')}
-                size="sm"
-             >
-                All
-             </Button>
-             <Button 
-                variant={filterStatus === 'active' ? 'primary' : 'outline'} 
-                onClick={() => setFilterStatus('active')}
-                size="sm"
-              >
-                Active
-              </Button>
-             <Button 
-                variant={filterStatus === 'inactive' ? 'primary' : 'outline'} 
-                onClick={() => setFilterStatus('inactive')}
-                size="sm"
-              >
-                Inactive
-              </Button>
+             <Button variant={filterStatus === 'all' ? 'primary' : 'outline'} onClick={() => setFilterStatus('all')} size="sm">All</Button>
+             <Button variant={filterStatus === 'active' ? 'primary' : 'outline'} onClick={() => setFilterStatus('active')} size="sm">Active</Button>
+             <Button variant={filterStatus === 'inactive' ? 'primary' : 'outline'} onClick={() => setFilterStatus('inactive')} size="sm">Inactive</Button>
           </div>
         </div>
       </div>
-      {/* --- FIX: Pass the setSelectedProductId function to the list --- */}
-      <ProductList products={products} onEditProduct={setSelectedProductId} onDeactivateProduct={handleDeactivateProduct} />
+      {/* --- FIX: Pass the sorting state and handler to the list --- */}
+      <ProductList 
+        products={products} 
+        onEditProduct={setSelectedProductId} 
+        onDeactivateProduct={handleDeactivateProduct}
+        sortConfig={sortConfig}
+        requestSort={requestSort}
+      />
       {showProductFormModal && (<ProductFormModal isOpen={showProductFormModal} onClose={() => setShowProductFormModal(false)} initialData={null} onSubmit={handleAddProductSubmit} />)}
       {showBulkUpdateModal && (<BulkUpdateModal isOpen={showBulkUpdateModal} onClose={() => setShowBulkUpdateModal(false)} onDownloadTemplate={handleDownloadTemplate} />)}
       {showBulkImportModal && (<BulkImportModal isOpen={showBulkImportModal} onClose={() => setShowBulkImportModal(false)} />)}

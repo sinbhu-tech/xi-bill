@@ -11,13 +11,21 @@ export interface ProductWithVariants extends Product {
 export type ProductFormData = Omit<Product, 'id' | 'client_id' | 'created_at' | 'updated_at'>;
 export type ProductUpdateData = Partial<ProductFormData>;
 
+// --- NEW: Define a type for our sorting configuration ---
+export type ProductSortConfig = {
+  key: keyof Product;
+  direction: 'ascending' | 'descending';
+} | null;
+
 interface UseInventoryProps {
   searchTerm?: string;
   filterStatus?: 'all' | 'active' | 'inactive';
   includeInactive?: boolean;
+  // --- NEW: Accept a sortConfig prop ---
+  sortConfig?: ProductSortConfig;
 }
 
-export const useInventory = ({ searchTerm = '', filterStatus = 'all' }: UseInventoryProps = {}) => {
+export const useInventory = ({ searchTerm = '', filterStatus = 'all', sortConfig = null }: UseInventoryProps = {}) => {
   const [products, setProducts] = useState<ProductWithVariants[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,9 +49,14 @@ export const useInventory = ({ searchTerm = '', filterStatus = 'all' }: UseInven
           categories (name),
           variants:product_variants ( * )
         `)
-        // --- SECURITY FIX: Always filter reads by client_id ---
-        .eq('client_id', user.client_id)
-        .order('created_at', { ascending: false });
+        .eq('client_id', user.client_id);
+
+      // --- FIX: Apply sorting to the database query ---
+      if (sortConfig) {
+        query = query.order(sortConfig.key, { ascending: sortConfig.direction === 'ascending' });
+      } else {
+        query = query.order('created_at', { ascending: false });
+      }
 
       if (searchTerm) {
         query = query.or(`name.ilike.%${searchTerm}%,variants.sku.ilike.%${searchTerm}%,variants.barcode.ilike.%${searchTerm}%`);
@@ -63,7 +76,7 @@ export const useInventory = ({ searchTerm = '', filterStatus = 'all' }: UseInven
     } finally {
       setLoading(false);
     }
-  }, [user?.client_id, searchTerm, filterStatus, showNotification]);
+  }, [user?.client_id, searchTerm, filterStatus, sortConfig, showNotification]);
 
   useEffect(() => {
     fetchProducts();
@@ -89,7 +102,6 @@ export const useInventory = ({ searchTerm = '', filterStatus = 'all' }: UseInven
   const updateProduct = async (id: string, formData: ProductUpdateData) => {
     if (!user?.client_id) throw new Error("Client ID is missing.");
     const { error } = await supabase.from('products').update(formData)
-      // --- SECURITY FIX: Scope updates by client_id ---
       .eq('id', id).eq('client_id', user.client_id);
     if (error) throw error;
     showNotification('Product updated successfully!', 'success');
@@ -106,7 +118,6 @@ export const useInventory = ({ searchTerm = '', filterStatus = 'all' }: UseInven
   const updateVariant = async (id: string, formData: any) => {
     if (!user?.client_id) throw new Error("Client ID is missing.");
     const { error } = await supabase.from('product_variants').update(formData)
-      // --- SECURITY FIX: Scope updates by client_id ---
       .eq('id', id).eq('client_id', user.client_id);
     if (error) throw error;
     showNotification('Variant updated successfully!', 'success');
@@ -115,7 +126,6 @@ export const useInventory = ({ searchTerm = '', filterStatus = 'all' }: UseInven
   const deactivateVariant = async (id: string) => {
     if (!user?.client_id) throw new Error("Client ID is missing.");
     const { error } = await supabase.from('product_variants').update({ is_active: false })
-      // --- SECURITY FIX: Scope updates by client_id ---
       .eq('id', id).eq('client_id', user.client_id);
     if (error) throw error;
     showNotification('Variant deactivated.', 'success');
@@ -124,7 +134,6 @@ export const useInventory = ({ searchTerm = '', filterStatus = 'all' }: UseInven
   const reactivateVariant = async (id: string) => {
     if (!user?.client_id) throw new Error("Client ID is missing.");
     const { error } = await supabase.from('product_variants').update({ is_active: true })
-      // --- SECURITY FIX: Scope updates by client_id ---
       .eq('id', id).eq('client_id', user.client_id);
     if (error) throw error;
     showNotification('Variant reactivated.', 'success');
@@ -133,23 +142,10 @@ export const useInventory = ({ searchTerm = '', filterStatus = 'all' }: UseInven
   const deactivateProductVariants = async (productId: string) => {
     if (!user?.client_id) throw new Error("Client ID is missing.");
     const { error } = await supabase.from('product_variants').update({ is_active: false })
-      // --- SECURITY FIX: Scope updates by client_id ---
       .eq('product_id', productId).eq('client_id', user.client_id);
     if (error) throw error;
     showNotification('All product variants deactivated.', 'success');
   };
 
-  return {
-    products,
-    loading,
-    error,
-    refetch: fetchProducts,
-    addProduct,
-    updateProduct,
-    addVariant,
-    updateVariant,
-    deactivateVariant,
-    reactivateVariant,
-    deactivateProductVariants,
-  };
+  return { products, loading, error, refetch: fetchProducts, addProduct, updateProduct, addVariant, updateVariant, deactivateVariant, reactivateVariant, deactivateProductVariants };
 };
