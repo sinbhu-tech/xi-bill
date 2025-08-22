@@ -17,6 +17,8 @@ import Offers from './components/Offers/Offers';
 import Analytics from './components/Analytics/Analytics';
 import Settings from './components/Settings/Settings';
 import LowStockReport from './components/Inventory/LowStockReport';
+import BillHistory from './components/BillHistory/BillHistory';
+import AdminPanel from './components/AdminPanel/AdminPanel';
 
 function App() {
   return (
@@ -32,11 +34,13 @@ function App() {
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="inventory" element={<Inventory />} />
           <Route path="pos" element={<POS />} />
+          <Route path="/bill-history" element={<BillHistory />} />
           <Route path="customers" element={<Customers />} />
           <Route path="employees" element={<Employees />} />
           <Route path="offers" element={<Offers />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="admin-panel" element={<AdminPanel />} />
           <Route path="low-stock-report" element={<LowStockReport />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>

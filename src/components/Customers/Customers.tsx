@@ -1,32 +1,34 @@
+// src/components/Customers/Customers.tsx
 import React, { useState, useMemo } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Download } from 'lucide-react';
 import { CustomerFormData, CustomerUpdateData } from './types';
-import { useCustomers, CustomerWithRewardPoints } from '../../hooks/Customers/useCustomers';
-import { useNotification } from '../../context/NotificationContext';
+import { useCustomers, CustomerWithStats } from '../../hooks/Customers/useCustomers';
 import Button from '../ui/Button';
 import LoadingSpinner from '../ui/LoadingSpinner';
 import CustomerStats from './CustomerStats';
 import CustomerSearchBar from './CustomerSearchBar';
 import CustomerList from './CustomerList';
 import CustomerFormModal from './CustomerFormModal';
+import BlockCustomerModal from './BlockCustomerModal';
+import { exportToCsv } from '../../utils/exportToCsv';
 
 const Customers: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingCustomer, setEditingCustomer] = useState<CustomerWithRewardPoints | null>(null);
-  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
+  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [isBlockModalOpen, setIsBlockModalOpen] = useState(false);
+  const [editingCustomer, setEditingCustomer] = useState<CustomerWithStats | null>(null);
+  const [customerToBlock, setCustomerToBlock] = useState<CustomerWithStats | null>(null);
   
-  const { showNotification } = useNotification();
-
   const { 
     customers, 
+    stats,
     loading, 
     error, 
     addCustomer, 
     updateCustomer, 
-    deactivateCustomer, 
-    reactivateCustomer 
-  } = useCustomers({ filterStatus });
+    blockCustomer,
+    unblockCustomer
+  } = useCustomers();
 
   const filteredCustomers = useMemo(() => {
     const term = searchTerm.toLowerCase();
@@ -38,56 +40,61 @@ const Customers: React.FC = () => {
     );
   }, [customers, searchTerm]);
 
-  const handleAddSubmit = async (formData: CustomerFormData) => {
-    try {
-      await addCustomer(formData);
-      setIsModalOpen(false);
-    } catch (err: any) {
-      console.error(`Failed to add customer:`, err);
-    }
+  const handleExport = () => {
+    if (customers.length === 0) return;
+    const dataToExport = customers.map(c => ({
+      Name: c.name,
+      Mobile: c.mobile,
+      Email: c.email,
+      Type: c.customer_type,
+      Tag: c.tag,
+      TotalSpend: c.total_spend,
+      Visits: c.visit_count,
+      RewardPoints: c.total_reward_points,
+      IsBlocked: c.is_blocked,
+      JoinedDate: new Date(c.created_at).toLocaleDateString(),
+    }));
+    exportToCsv({ filename: 'customers_export.csv', data: dataToExport });
   };
 
-  const handleEditSubmit = async (formData: CustomerUpdateData) => {
-    if (!editingCustomer) return;
-    try {
-      await updateCustomer(editingCustomer.id, formData);
-      setIsModalOpen(false);
-      setEditingCustomer(null);
-    } catch (err: any) {
-      // Notification handled in hook
-    }
-  };
-
-  const handleDeactivate = async (customerId: string, customerName: string) => {
-    if (window.confirm(`Are you sure you want to deactivate ${customerName}? They will be hidden from the POS.`)) {
-      try {
-        await deactivateCustomer(customerId);
-      } catch (err: any) {
-        console.error(`Failed to deactivate customer:`, err);
-      }
-    }
-  };
-
-  const handleReactivate = async (customerId: string, customerName: string) => {
-    if (window.confirm(`Are you sure you want to reactivate ${customerName}?`)) {
-      try {
-        await reactivateCustomer(customerId);
-      } catch (err: any) {
-        console.error(`Failed to reactivate customer:`, err);
-      }
-    }
-  };
-
-  const openAddForm = () => {
+  const openFormToAdd = () => {
     setEditingCustomer(null);
-    setIsModalOpen(true);
+    setIsFormModalOpen(true);
   };
 
-  const openEditForm = (customer: CustomerWithRewardPoints) => {
+  const openFormToEdit = (customer: CustomerWithStats) => {
     setEditingCustomer(customer);
-    setIsModalOpen(true);
+    setIsFormModalOpen(true);
   };
-  
+
+  const openBlockModal = (customer: CustomerWithStats) => {
+    setCustomerToBlock(customer);
+    setIsBlockModalOpen(true);
+  };
+
+  const handleFormSubmit = async (formData: CustomerFormData | CustomerUpdateData) => {
+    if (editingCustomer) {
+      await updateCustomer(editingCustomer.id, formData);
+    } else {
+      await addCustomer(formData as CustomerFormData);
+    }
+    setIsFormModalOpen(false);
+    setEditingCustomer(null);
+  };
+
+  const handleBlockSubmit = async (reason: string) => {
+    if (!customerToBlock) return;
+    await blockCustomer(customerToBlock.id, reason);
+    setIsBlockModalOpen(false);
+    setCustomerToBlock(null);
+  };
+
+  const handleUnblock = async (customer: CustomerWithStats) => {
+    if (window.confirm(`Are you sure you want to unblock ${customer.name}?`)) {
+      await unblockCustomer(customer.id);
+    }
+  };
+
   if (loading) {
     return <div className="p-6 flex justify-center"><LoadingSpinner /></div>;
   }
@@ -100,36 +107,38 @@ const Customers: React.FC = () => {
     <div className="p-6 space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold text-gray-800">Customer Management</h1>
-        <Button onClick={openAddForm} icon={<Plus className="h-4 w-4" />}>
-          Add Customer
-        </Button>
-      </div>
-
-      <CustomerStats customers={customers} />
-      
-      <div className="flex flex-col md:flex-row gap-4">
-        <CustomerSearchBar searchTerm={searchTerm} onSearchChange={setSearchTerm} />
-        <div className="flex items-center space-x-2 bg-white p-2 rounded-lg shadow-md">
-           <span className="text-sm font-medium text-gray-600">Show:</span>
-           <Button variant={filterStatus === 'all' ? 'primary' : 'outline'} onClick={() => setFilterStatus('all')} size="sm">All</Button>
-           <Button variant={filterStatus === 'active' ? 'primary' : 'outline'} onClick={() => setFilterStatus('active')} size="sm">Active</Button>
-           <Button variant={filterStatus === 'inactive' ? 'primary' : 'outline'} onClick={() => setFilterStatus('inactive')} size="sm">Inactive</Button>
+        <div className="flex items-center gap-2">
+          <Button onClick={handleExport} variant="outline" icon={<Download className="h-4 w-4" />}>Export</Button>
+          <Button onClick={openFormToAdd} icon={<Plus className="h-4 w-4" />}>Add Customer</Button>
         </div>
       </div>
 
+      <CustomerStats stats={stats} />
+      
+      <CustomerSearchBar searchTerm={searchTerm} onSearchChange={setSearchTerm} />
+
       <CustomerList
         customers={filteredCustomers}
-        onEditCustomer={openEditForm}
-        onDeactivateCustomer={handleDeactivate}
-        onReactivateCustomer={handleReactivate}
+        onEditCustomer={openFormToEdit}
+        onBlockCustomer={openBlockModal}
+        onUnblockCustomer={handleUnblock}
       />
 
-      {isModalOpen && (
+      {isFormModalOpen && (
         <CustomerFormModal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
+          isOpen={isFormModalOpen}
+          onClose={() => { setIsFormModalOpen(false); setEditingCustomer(null); }}
           initialData={editingCustomer}
-          onSubmit={editingCustomer ? handleEditSubmit : handleAddSubmit}
+          onSubmit={handleFormSubmit}
+        />
+      )}
+
+      {isBlockModalOpen && (
+        <BlockCustomerModal
+          isOpen={isBlockModalOpen}
+          onClose={() => setIsBlockModalOpen(false)}
+          customerName={customerToBlock?.name || ''}
+          onSubmit={handleBlockSubmit}
         />
       )}
     </div>

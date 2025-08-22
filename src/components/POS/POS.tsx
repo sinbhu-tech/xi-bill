@@ -7,6 +7,9 @@ import ProductSelector from './ProductSelector';
 import CartDisplay from './CartDisplay';
 import CheckoutPanel from './CheckoutPanel';
 import PrintBillModal from './PrintBillModal';
+import { Link } from 'react-router-dom';
+import Button from '../ui/Button';
+import { History } from 'lucide-react';
 
 const POS: React.FC = () => {
   const { user } = useUser();
@@ -35,7 +38,14 @@ const POS: React.FC = () => {
   return (
     <div className="flex h-screen -m-6 bg-gray-100 p-4 space-x-4">
       <div className="w-2/5 bg-white rounded-xl shadow-lg p-4 flex flex-col">
-        <h2 className="text-xl font-bold text-gray-800 mb-3 border-b pb-2">Product Catalog</h2>
+        <div className="flex justify-between items-center border-b pb-2 mb-3">
+          <h2 className="text-xl font-bold text-gray-800">Product Catalog</h2>
+          <Link to="/bill-history">
+            <Button variant="outline" size="sm" icon={<History size={16} />}>
+              Bill History / Returns
+            </Button>
+          </Link>
+        </div>
         <ProductSelector 
           productVariants={productVariants} 
           addProductVariantToCart={addProductVariantToCart} 

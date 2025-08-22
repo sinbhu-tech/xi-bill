@@ -1,3 +1,4 @@
+// src/components/POS/PrintBillModal.tsx
 import React from 'react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
@@ -18,8 +19,8 @@ interface BillSaleItem {
 }
 
 const InvoiceContent: React.FC<{ billData: BillData }> = ({ billData }) => {
-  const { clientInfo, customer, sale, billSaleItems, pointsEarned, totalItems } = billData;
-  const typedBillSaleItems = billSaleItems as BillSaleItem[];
+  const { clientInfo, customer, bill, billItems, pointsEarned, totalItems } = billData;
+  const typedBillSaleItems = billItems as BillSaleItem[];
 
   return (
     <>
@@ -29,9 +30,9 @@ const InvoiceContent: React.FC<{ billData: BillData }> = ({ billData }) => {
         <p>Ph: {clientInfo.phone}</p>
       </div>
       <div className="border-t border-b border-dashed border-black py-1 my-1">
-        <p><strong>Inv No:</strong> {sale.id.substring(0, 8)}</p>
-        <p><strong>Date:</strong> {new Date(sale.sale_date).toLocaleString('en-IN')}</p>
-        <p><strong>Cust:</strong> {customer.name} ({customer.mobile})</p>
+        <p><strong>Inv No:</strong> {bill.bill_number}</p>
+        <p><strong>Date:</strong> {new Date(bill.created_at).toLocaleString('en-IN')}</p>
+        <p><strong>Cust:</strong> {customer ? `${customer.name} (${customer.mobile})` : 'Guest'}</p>
       </div>
       <table className="w-full">
         <thead>
@@ -63,10 +64,10 @@ const InvoiceContent: React.FC<{ billData: BillData }> = ({ billData }) => {
       </table>
       <div className="summary space-y-0.5 border-t border-dashed border-black pt-1 mt-1">
         <div className="flex justify-between"><span>Total Items:</span><span>{totalItems}</span></div>
-        <div className="flex justify-between"><span>Subtotal:</span><span>{sale.subtotal.toLocaleString('en-IN')}</span></div>
-        <div className="flex justify-between"><span>Discount:</span><span>- {sale.discount_amount.toLocaleString('en-IN')}</span></div>
-        {sale.points_redeemed > 0 && <div className="flex justify-between"><span>Points Redeemed:</span><span>- {sale.points_redeemed.toLocaleString('en-IN')}</span></div>}
-        <div className="flex justify-between font-bold text-sm border-t border-black pt-1 mt-1"><span>GRAND TOTAL:</span><span>₹{sale.total_amount.toLocaleString('en-IN')}</span></div>
+        <div className="flex justify-between"><span>Subtotal:</span><span>{bill.subtotal.toLocaleString('en-IN')}</span></div>
+        <div className="flex justify-between"><span>Discount:</span><span>- {bill.discount_amount.toLocaleString('en-IN')}</span></div>
+        {bill.points_redeemed > 0 && <div className="flex justify-between"><span>Points Redeemed:</span><span>- {bill.points_redeemed.toLocaleString('en-IN')}</span></div>}
+        <div className="flex justify-between font-bold text-sm border-t border-black pt-1 mt-1"><span>GRAND TOTAL:</span><span>₹{bill.final_amount.toLocaleString('en-IN')}</span></div>
       </div>
       {pointsEarned > 0 && (
         <div className="text-center mt-2">
@@ -82,7 +83,6 @@ const InvoiceContent: React.FC<{ billData: BillData }> = ({ billData }) => {
 
 const PrintBillModal: React.FC<{ isOpen: boolean; onClose: () => void; billData: BillData | null; }> = ({ isOpen, onClose, billData }) => {
   const handlePrint = () => {
-    // Using the last known good version for printing
     const printWindow = window.open('', '_blank');
     if (printWindow) {
       const invoiceElement = document.getElementById('printable-invoice');
@@ -128,7 +128,8 @@ const PrintBillModal: React.FC<{ isOpen: boolean; onClose: () => void; billData:
             <InvoiceContent billData={billData} />
           </div>
         </div>
-        <div className="flex justify-center space-x-3 p-4 bg-gray-50 border-t rounded-b-lg">
+        {/* FIX: Replaced flexbox with grid for uniform button widths */}
+        <div className="grid grid-cols-3 gap-3 p-4 bg-gray-50 border-t rounded-b-lg">
           <Button variant="secondary" onClick={onClose}>Close</Button>
           <Button variant="outline" icon={<MessageSquare size={16} />}>Send to WhatsApp</Button>
           <Button variant="gradient" icon={<Printer size={16} />} onClick={handlePrint}>

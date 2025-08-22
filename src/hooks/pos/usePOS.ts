@@ -1,7 +1,8 @@
+// src/hooks/pos/usePOS.ts
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useNotification } from '../../context/NotificationContext';
-import { ProductVariant, Sale, Offer, ClientInfo } from '../../types/common';
+import { ProductVariant, Sale, Offer, ClientInfo, Bill } from '../../types/common';
 import { Customer } from '../../components/Customers/types';
 
 // Define types used throughout the POS module
@@ -12,9 +13,9 @@ export interface CustomerWithRewardPoints extends Customer {
 
 export interface BillData {
   clientInfo: ClientInfo;
-  customer: CustomerWithRewardPoints;
-  sale: Sale;
-  billSaleItems: any[];
+  customer: CustomerWithRewardPoints | null;
+  bill: Bill; // FIX: Changed from 'sale: Sale' to 'bill: Bill'
+  billItems: any[];
   pointsEarned: number;
   pointsRedeemed: number;
   appliedOffer: Offer | null;
@@ -208,7 +209,6 @@ export function usePOS({ clientId }: UsePOSOptions) {
   }, []);
 
   const processSale = useCallback(async () => {
-    // FIX: Added specific error handling for missing customer
     if (cart.length === 0) {
       showNotification('Cart is empty. Please add products to proceed.', 'info');
       return;
@@ -224,71 +224,31 @@ export function usePOS({ clientId }: UsePOSOptions) {
     
     setIsProcessingSale(true);
     try {
-      const { data: saleData, error: saleError } = await supabase.from('sales').insert({
-        client_id: clientId,
-        customer_id: selectedCustomer.id,
-        offer_id: appliedGeneralOffer?.id || null,
-        sale_date: new Date().toISOString(),
-        subtotal: subtotal,
-        discount_amount: totalDiscount,
-        total_amount: finalTotalAmount,
-        payment_method: paymentMethod,
-        points_redeemed: pointsToRedeem,
-        transaction_status: 'Completed',
-      }).select().single();
+      const { data: newBill, error } = await supabase.rpc('process_sale', {
+        p_client_id: clientId,
+        p_customer_id: selectedCustomer.id,
+        p_cart_items: cart.map(item => ({
+          product_variant_id: item.id,
+          quantity: item.quantity,
+          price_at_sale: item.product_base_price,
+          discount_amount: item.discount,
+        })),
+        p_payment_method: paymentMethod,
+        p_points_redeemed: pointsToRedeem,
+        p_total_discount: totalDiscount,
+        p_final_total: finalTotalAmount,
+        p_subtotal: subtotal,
+      });
 
-      if (saleError) throw saleError;
-      const newSaleId = saleData.id;
-
-      const saleItemsToInsert = cart.map((item) => ({
-        sale_id: newSaleId,
-        product_id: item.id,
-        client_id: clientId,
-        quantity: item.quantity,
-        price_at_sale: item.product_base_price,
-        total_price: item.subtotal,
-        applied_offer_id: item.appliedOfferId,
-        discount_amount: item.discount,
-      }));
-
-      const { error: saleItemsError } = await supabase.from('sale_items').insert(saleItemsToInsert);
-      if (saleItemsError) throw saleItemsError;
-
-      for (const item of cart) {
-        await supabase.from('product_variants').update({ stock: item.stock - item.quantity }).eq('id', item.id);
-      }
-      
-      const pointsEarned = clientInfo?.points_earning_threshold ? Math.floor(finalTotalAmount / clientInfo.points_earning_threshold) : 0;
-      if (pointsEarned > 0) {
-        const expiryDate = new Date();
-        expiryDate.setFullYear(expiryDate.getFullYear() + 1);
-        await supabase.from('reward_point_transactions').insert({
-            customer_id: selectedCustomer.id,
-            client_id: clientId,
-            sale_id: newSaleId,
-            points_earned: pointsEarned,
-            transaction_type: 'EARN',
-            expiry_date: expiryDate.toISOString(),
-        });
-      }
-
-      if (pointsToRedeem > 0) {
-        await supabase.from('reward_point_transactions').insert({
-            customer_id: selectedCustomer.id,
-            client_id: clientId,
-            sale_id: newSaleId,
-            points_redeemed: pointsToRedeem,
-            transaction_type: 'REDEEM',
-        });
-      }
+      if (error) throw error;
 
       showNotification('Sale processed successfully!', 'success');
-
+      
       const generatedBillData: BillData = {
         clientInfo,
         customer: selectedCustomer,
-        sale: saleData,
-        billSaleItems: cart.map(item => {
+        bill: newBill,
+        billItems: cart.map(item => {
           const appliedOffer = offers.find(o => o.id === item.appliedOfferId);
           return {
             id: item.id,
@@ -302,11 +262,12 @@ export function usePOS({ clientId }: UsePOSOptions) {
             discount: item.discount,
           };
         }),
-        pointsEarned,
+        pointsEarned: newBill.points_earned,
         pointsRedeemed: pointsToRedeem,
         appliedOffer: appliedGeneralOffer,
         totalItems,
       };
+
       setBillData(generatedBillData);
 
     } catch (err: any) {

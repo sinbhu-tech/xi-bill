@@ -11,21 +11,18 @@ export interface ProductWithVariants extends Product {
 export type ProductFormData = Omit<Product, 'id' | 'client_id' | 'created_at' | 'updated_at'>;
 export type ProductUpdateData = Partial<ProductFormData>;
 
-// --- NEW: Define a type for our sorting configuration ---
 export type ProductSortConfig = {
   key: keyof Product;
   direction: 'ascending' | 'descending';
 } | null;
 
 interface UseInventoryProps {
-  searchTerm?: string;
+  // searchTerm is no longer needed here
   filterStatus?: 'all' | 'active' | 'inactive';
-  includeInactive?: boolean;
-  // --- NEW: Accept a sortConfig prop ---
   sortConfig?: ProductSortConfig;
 }
 
-export const useInventory = ({ searchTerm = '', filterStatus = 'all', sortConfig = null }: UseInventoryProps = {}) => {
+export const useInventory = ({ filterStatus = 'all', sortConfig = null }: UseInventoryProps = {}) => {
   const [products, setProducts] = useState<ProductWithVariants[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -51,32 +48,35 @@ export const useInventory = ({ searchTerm = '', filterStatus = 'all', sortConfig
         `)
         .eq('client_id', user.client_id);
 
-      // --- FIX: Apply sorting to the database query ---
       if (sortConfig) {
         query = query.order(sortConfig.key, { ascending: sortConfig.direction === 'ascending' });
       } else {
         query = query.order('created_at', { ascending: false });
       }
 
-      if (searchTerm) {
-        query = query.or(`name.ilike.%${searchTerm}%,variants.sku.ilike.%${searchTerm}%,variants.barcode.ilike.%${searchTerm}%`);
-      }
-
-      if (filterStatus !== 'all') {
-        const isActive = filterStatus === 'active';
-        query = query.filter('variants.is_active', 'eq', isActive);
-      }
+      // Search logic is removed from here
 
       const { data, error: queryError } = await query;
       if (queryError) throw queryError;
-      setProducts(data as ProductWithVariants[]);
+
+      let finalProducts = data as ProductWithVariants[];
+
+      // Apply status filter on the client side
+      if (filterStatus !== 'all') {
+        const isActive = filterStatus === 'active';
+        finalProducts = finalProducts.filter(p => 
+          p.variants.some(v => v.is_active === isActive)
+        );
+      }
+
+      setProducts(finalProducts);
     } catch (err: any) {
       setError(err.message);
       showNotification('Error fetching inventory data.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [user?.client_id, searchTerm, filterStatus, sortConfig, showNotification]);
+  }, [user?.client_id, filterStatus, sortConfig, showNotification]);
 
   useEffect(() => {
     fetchProducts();

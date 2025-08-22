@@ -204,3 +204,44 @@ export interface Category {
   created_at: string;
   updated_at: string | null;
 }
+
+export interface Bill {
+  id: string;
+  bill_number: string;
+  client_id: string;
+  customer_id: string | null;
+  subtotal: number;
+  discount_amount: number;
+  final_amount: number;
+  payment_method: 'Cash' | 'Card' | 'UPI';
+  points_redeemed: number;
+  points_earned: number;
+  created_at: string;
+  created_by: string | null;
+  applied_general_offer_id: string | null; // New field
+}
+
+export interface BillItem {
+  id: string;
+  bill_id: string;
+  product_variant_id: string;
+  quantity: number;
+  price_at_sale: number;
+  discount_amount: number;
+  applied_offer_id: string | null; // New field
+}
+
+export interface RewardPointTransaction {
+  id: string;
+  customer_id: string;
+  client_id: string;
+  sale_id?: string | null; // Supabase uses sale_id, let's keep it
+  bill_id?: string | null; // New field from previous step
+  return_id?: string | null; // New field from previous step
+  points_earned: number | null;
+  points_redeemed: number | null;
+  // Add new transaction type
+  transaction_type: 'EARN' | 'REDEEM' | 'EXPIRE' | 'RETURN_CREDIT';
+  expiry_date: string | null;
+  created_at: string;
+}

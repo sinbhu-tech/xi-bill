@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Download, Plus, Package as PackageIcon, RefreshCw, Upload } from 'lucide-react';
 import { useNotification } from '../../context/NotificationContext';
 import Button from '../ui/Button';
@@ -21,7 +21,6 @@ const Inventory: React.FC = () => {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('active');
-  // --- NEW: Add state to manage the sorting of the product list ---
   const [sortConfig, setSortConfig] = useState<ProductSortConfig>({ key: 'created_at', direction: 'descending' });
   const [showProductFormModal, setShowProductFormModal] = useState(false);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
@@ -35,9 +34,21 @@ const Inventory: React.FC = () => {
     addProduct,
     deactivateProductVariants,
     refetch,
-  } = useInventory({ searchTerm, filterStatus, sortConfig }); // Pass sortConfig to the hook
+  } = useInventory({ filterStatus, sortConfig }); // searchTerm is no longer passed here
 
-  // --- NEW: Function to handle sort requests from the list component ---
+  // --- FIX: Client-side search logic for instant filtering ---
+  const filteredProducts = useMemo(() => {
+    const term = searchTerm.toLowerCase();
+    if (!term) return products;
+    return products.filter(p => 
+      p.name.toLowerCase().includes(term) ||
+      p.variants.some(v => 
+        v.sku?.toLowerCase().includes(term) ||
+        v.barcode?.toLowerCase().includes(term)
+      )
+    );
+  }, [products, searchTerm]);
+
   const requestSort = (key: keyof Product) => {
     let direction: 'ascending' | 'descending' = 'ascending';
     if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
@@ -132,9 +143,8 @@ const Inventory: React.FC = () => {
           </div>
         </div>
       </div>
-      {/* --- FIX: Pass the sorting state and handler to the list --- */}
       <ProductList 
-        products={products} 
+        products={filteredProducts} // Pass the client-side filtered products
         onEditProduct={setSelectedProductId} 
         onDeactivateProduct={handleDeactivateProduct}
         sortConfig={sortConfig}

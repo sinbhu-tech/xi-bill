@@ -1,20 +1,30 @@
-// This interface now strictly matches your Supabase 'customers' table structure
+// src/components/Customers/types/index.ts
+
 export interface Customer {
   id: string;
   client_id: string;
   name: string;
   mobile: string;
   email: string | null;
-  address: string;
-  total_spend: number;
-  visit_count: number;
+  address: string | null;
   is_vip: boolean;
-  created_at: string; // Supabase returns ISO string for timestamptz
-  updated_at: string | null; // Can be null initially
+  is_active: boolean;
+  created_at: string;
+  updated_at: string | null;
+  
+  // --- NEW CRM FIELDS ---
+  notes: string | null;
+  birthday: string | null;
+  anniversary: string | null;
+  customer_type_id: string | null;
+  customer_tag_id: string | null;
+  is_blocked: boolean;
+  block_reason: string | null;
 }
 
-// For form data, we might need an interface without auto-generated fields
-export type CustomerFormData = Omit<Customer, 'id' | 'client_id' | 'total_spend' | 'visit_count' | 'is_vip' | 'created_at' | 'updated_at'>;
+export type CustomerFormData = Pick<
+  Customer,
+  'name' | 'mobile' | 'email' | 'address' | 'notes' | 'birthday' | 'anniversary' | 'customer_type_id' | 'customer_tag_id'
+>;
 
-// For updating customer, allow partial
 export type CustomerUpdateData = Partial<CustomerFormData>;
