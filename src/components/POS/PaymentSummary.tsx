@@ -1,4 +1,3 @@
-// src/components/POS/PaymentSummary.tsx
 import React from 'react';
 import { Sale } from '../../types/common';
 import Button from '../ui/Button';
@@ -10,18 +9,15 @@ interface PaymentSummaryProps {
   paymentMethod: Sale['payment_method'];
   setPaymentMethod: (method: Sale['payment_method']) => void;
   pointsToRedeem: number;
+  totalItems: number;
 }
 
 const PaymentSummary: React.FC<PaymentSummaryProps> = ({
-  subtotal,
-  totalDiscount,
-  finalTotalAmount,
-  paymentMethod,
-  setPaymentMethod,
-  pointsToRedeem,
+  subtotal, totalDiscount, finalTotalAmount, paymentMethod, setPaymentMethod, pointsToRedeem, totalItems,
 }) => {
   return (
     <div className="space-y-2 text-sm">
+      <div className="flex justify-between"><span className="text-gray-600">Total Items:</span><span className="font-semibold">{totalItems}</span></div>
       <div className="flex justify-between"><span className="text-gray-600">Subtotal:</span><span className="font-semibold">₹{subtotal.toLocaleString('en-IN')}</span></div>
       {totalDiscount > 0 && <div className="flex justify-between"><span className="text-gray-600">Discount:</span><span className="font-semibold text-red-600">- ₹{totalDiscount.toLocaleString('en-IN')}</span></div>}
       {pointsToRedeem > 0 && <div className="flex justify-between"><span className="text-gray-600">Points Redeemed:</span><span className="font-semibold text-indigo-600">- ₹{pointsToRedeem.toLocaleString('en-IN')}</span></div>}

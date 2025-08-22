@@ -1,12 +1,13 @@
 import React from 'react';
-import Modal from '../ui/Modal'; // Reusable Modal component
-import CustomerForm from './CustomerForm'; // CustomerForm component
-import { Customer, CustomerFormData, CustomerUpdateData } from './types'; // Import module-specific types
+import Modal from '../ui/Modal';
+import CustomerForm from './CustomerForm';
+import { Customer, CustomerFormData, CustomerUpdateData } from './types';
 
 interface CustomerFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialData?: Customer | null;
+  initialMobile?: string; // Added prop for POS flow
   onSubmit: (formData: CustomerFormData | CustomerUpdateData) => void;
 }
 
@@ -14,6 +15,7 @@ const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
   isOpen,
   onClose,
   initialData,
+  initialMobile,
   onSubmit,
 }) => {
   const title = initialData ? 'Edit Customer' : 'Add New Customer';
@@ -22,6 +24,7 @@ const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title={title}>
       <CustomerForm
         initialData={initialData}
+        initialMobile={initialMobile}
         onSubmit={onSubmit}
         onCancel={onClose}
       />

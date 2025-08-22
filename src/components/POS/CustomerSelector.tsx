@@ -1,19 +1,18 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Search, User, Plus, Gift } from 'lucide-react';
-import { CustomerFormData } from '../../components/Customers/types';
-import { useCustomers } from '../../hooks/Customers/useCustomers';
+import React, { useState, useEffect } from 'react';
+import { Plus } from 'lucide-react';
 import { useNotification } from '../../context/NotificationContext';
 import Input from '../ui/Input';
 import Button from '../ui/Button';
-import CustomerFormModal from '../../components/Customers/CustomerFormModal';
-import { CustomerWithRewardPoints } from '../../hooks/pos/usePOS';
+import CustomerFormModal from '../Customers/CustomerFormModal';
+import { useCustomers } from '../../hooks/Customers/useCustomers';
+import { CustomerFormData } from '../Customers/types';
+import { CustomerWithRewardPoints } from '../../hooks/Customers/useCustomers';
 
 interface CustomerSelectorProps {
   customers: CustomerWithRewardPoints[];
   selectedCustomer: CustomerWithRewardPoints | null;
   setSelectedCustomer: (customer: CustomerWithRewardPoints | null) => void;
   setPointsToRedeem: (points: number) => void;
-  clientId: string | null;
 }
 
 const CustomerSelector: React.FC<CustomerSelectorProps> = ({
@@ -21,16 +20,14 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
   selectedCustomer,
   setSelectedCustomer,
   setPointsToRedeem,
-  clientId,
 }) => {
   const { showNotification } = useNotification();
-  const { addCustomer } = useCustomers({ clientId });
+  const { addCustomer } = useCustomers();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [showCustomerList, setShowCustomerList] = useState(false);
   const [showAddCustomerModal, setShowAddCustomerModal] = useState(false);
   const [redeemInput, setRedeemInput] = useState('');
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (!selectedCustomer) {
@@ -38,38 +35,39 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
       setRedeemInput('');
     } else {
       setRedeemInput(selectedCustomer.totalRewardPoints > 0 ? selectedCustomer.totalRewardPoints.toString() : '0');
-      // Do not auto-apply points here
     }
   }, [selectedCustomer, setPointsToRedeem]);
-
+  
   const handleSelectCustomer = (customer: CustomerWithRewardPoints) => {
     setSelectedCustomer(customer);
     setSearchTerm(customer.mobile);
     setShowCustomerList(false);
   };
-
+  
   const handleAddCustomerSubmit = async (formData: CustomerFormData) => {
     try {
       const newCustomer = await addCustomer(formData);
+      // The useCustomers hook will refetch, but we can optimistically select
       showNotification('New customer added successfully!', 'success');
       setShowAddCustomerModal(false);
       handleSelectCustomer({ ...newCustomer, totalRewardPoints: 0, expiringPointsInNextMonth: [] });
     } catch (err: any) {
-      showNotification(`Error: ${err.message}`, 'error');
+      // Notification is handled in the hook, but we log here too
+      console.error(`Error adding customer from POS: ${err.message}`);
     }
   };
-
+  
   const handleRedeemPoints = () => {
     if (!selectedCustomer) return;
-    const points = parseInt(redeemInput);
-    if (isNaN(points) || points < 0 || points > selectedCustomer.totalRewardPoints) {
+    const pointsToApply = parseInt(redeemInput);
+    if (isNaN(pointsToApply) || pointsToApply < 0 || pointsToApply > selectedCustomer.totalRewardPoints) {
       showNotification(`Please enter a valid number up to ${selectedCustomer.totalRewardPoints}.`, 'error');
       setRedeemInput(selectedCustomer.totalRewardPoints.toString());
       setPointsToRedeem(0);
       return;
     }
-    setPointsToRedeem(points);
-    showNotification(`${points} points applied successfully.`, 'success');
+    setPointsToRedeem(pointsToApply);
+    showNotification(`${pointsToApply} points applied successfully.`, 'success');
   };
 
   const filteredCustomers = customers.filter(customer =>
@@ -98,7 +96,6 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
         </div>
       )}
 
-      {/* --- FIX: Re-added the reward points redemption UI --- */}
       {selectedCustomer && selectedCustomer.totalRewardPoints > 0 && (
         <div className="mt-2 flex items-end space-x-2">
           <Input id="redeem-points" label="Redeem Points" type="number" value={redeemInput} onChange={(e) => setRedeemInput(e.target.value)} />
@@ -127,8 +124,6 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
         <CustomerFormModal
           isOpen={showAddCustomerModal}
           onClose={() => setShowAddCustomerModal(false)}
-          initialData={null}
-          // --- FIX: Pass the searched number to pre-fill the form ---
           initialMobile={/^\d{10}$/.test(searchTerm) ? searchTerm : ''}
           onSubmit={handleAddCustomerSubmit}
         />

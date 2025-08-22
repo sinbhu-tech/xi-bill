@@ -9,7 +9,7 @@ interface CartDisplayProps {
   cart: CartItem[];
   updateCartItemQuantity: (variantId: string, newQuantity: number) => void;
   removeProductFromCart: (variantId: string) => void;
-  updateCartItemOffer: (variantId: string, offerId: string | null) => void;
+  updateCartItemOffer: (variantId: string, offerId: string | null) => void; // This prop is now essential
 }
 
 const CartDisplay: React.FC<CartDisplayProps> = ({ cart, updateCartItemQuantity, removeProductFromCart, updateCartItemOffer }) => {
@@ -41,14 +41,15 @@ const CartDisplay: React.FC<CartDisplayProps> = ({ cart, updateCartItemQuantity,
               <Button variant="ghost" size="icon" onClick={() => removeProductFromCart(item.id)}><Trash2 className="h-5 w-5 text-red-500" /></Button>
             </div>
           </div>
+          
           {/* --- UI IMPLEMENTATION: Interactive Offer Dropdown for each item --- */}
-          {item.applicableOffers.length > 0 && (
+          {item.applicableOffers && item.applicableOffers.length > 0 && (
             <div className="mt-2 flex items-center space-x-2">
-              <Tag className="h-4 w-4 text-green-600" />
+              <Tag className="h-4 w-4 text-green-600 flex-shrink-0" />
               <select 
                 value={item.appliedOfferId || ''}
                 onChange={(e) => updateCartItemOffer(item.id, e.target.value || null)}
-                className="text-xs border-gray-300 rounded-md shadow-sm w-full"
+                className="text-xs border-gray-300 rounded-md shadow-sm w-full py-1 px-2 bg-gray-50 focus:ring-purple-500 focus:border-purple-500"
               >
                 <option value="">No Offer</option>
                 {item.applicableOffers.map(offer => (

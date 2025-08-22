@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { useNavigate } from 'react-router-dom';
 import { useNotification } from '../../context/NotificationContext';
 import Input from '../ui/Input';
 import Button from '../ui/Button';
@@ -10,7 +9,6 @@ const ForcePasswordChangePage: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [updateSuccess, setUpdateSuccess] = useState(false);
-  const navigate = useNavigate();
   const { showNotification } = useNotification();
 
   const handlePasswordUpdate = async (e: React.FormEvent) => {
@@ -25,16 +23,12 @@ const ForcePasswordChangePage: React.FC = () => {
     }
 
     setLoading(true);
-
     try {
       const { error } = await supabase.functions.invoke('set-password-and-flag', {
-        body: { newPassword }
+        body: { newPassword },
       });
-      
       if (error) throw error;
-      
-      setUpdateSuccess(true); 
-
+      setUpdateSuccess(true);
     } catch (err: any) {
       showNotification(`Error: ${err.message}`, 'error');
     } finally {
@@ -42,35 +36,23 @@ const ForcePasswordChangePage: React.FC = () => {
     }
   };
 
-  // FIX: This function now uses a multi-step, aggressive client-side clearing strategy
-  // to directly address the consequences of the global session invalidation.
-  const handleLoginRedirect = async () => {
-    // Step 1: Tell the Supabase client library to clear its current session from memory.
-    // This is the official method for client-side logout without a server call.
-    await supabase.auth.setSession({ access_token: '', refresh_token: '' });
-
-    // Step 2 (Failsafe): Manually purge any Supabase auth tokens from the browser's localStorage.
-    // This provides a second layer of cleaning to ensure no stale data persists.
-    Object.keys(localStorage).forEach(key => {
-      if (key.startsWith('sb-') && key.includes('-auth-token')) {
-        localStorage.removeItem(key);
-      }
-    });
-
-    // Step 3: Perform a hard browser redirect. This forces a full page reload,
-    // clearing any in-memory React state and ensuring a fresh start from the login page.
-    window.location.href = '/login';
-  };
-
   if (updateSuccess) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100">
         <div className="p-8 bg-white rounded-lg shadow-md w-full max-w-sm text-center">
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">Success!</h2>
-          <p className="text-gray-600 mb-6">Your password has been updated. Please log in again with your new credentials.</p>
-          <Button onClick={handleLoginRedirect} className="w-full">
-            Proceed to Login
-          </Button>
+          <h2 className="text-2xl font-bold text-gray-800 mb-4">✅ Success!</h2>
+          <p className="text-gray-600 mb-6">
+            Your password has been updated. For security, please close this window and log in again in a new tab.
+          </p>
+          {/* This is now a link that opens in a new tab, styled to look like your Button component */}
+          <a
+            href="/login"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block w-full px-4 py-2 text-base font-medium text-center text-white bg-purple-600 border border-transparent rounded-md shadow-sm hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500"
+          >
+            Open Login Page
+          </a>
         </div>
       </div>
     );

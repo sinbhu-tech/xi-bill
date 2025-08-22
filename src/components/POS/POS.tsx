@@ -1,10 +1,11 @@
+// src/components/POS/POS.tsx
 import React from 'react';
 import { useUser } from '../../context/UserContext';
 import { usePOS } from '../../hooks/pos/usePOS';
 import LoadingSpinner from '../ui/LoadingSpinner';
 import ProductSelector from './ProductSelector';
 import CartDisplay from './CartDisplay';
-import CheckoutPanel from './CheckoutPanel'; // New component for the right column
+import CheckoutPanel from './CheckoutPanel';
 import PrintBillModal from './PrintBillModal';
 
 const POS: React.FC = () => {
@@ -12,31 +13,10 @@ const POS: React.FC = () => {
   const clientId = user?.client_id ?? null;
   
   const {
-    cart,
-    productVariants,
-    customers,
-    offers,
-    selectedCustomer,
-    paymentMethod,
-    appliedOffer,
-    pointsToRedeem,
-    subtotal,
-    totalDiscount,
-    finalTotalAmount,
-    isProcessingSale,
-    addProductVariantToCart,
-    updateCartItemQuantity,
-    removeProductFromCart,
-    clearCart,
-    setSelectedCustomer,
-    setPaymentMethod,
-    setAppliedOffer,
-    setPointsToRedeem,
-    processSale,
-    loading,
-    error,
-    billData,
-    setBillData,
+    cart, productVariants, customers, offers, selectedCustomer, paymentMethod, appliedOffer, pointsToRedeem,
+    subtotal, totalDiscount, finalTotalAmount, isProcessingSale, addProductVariantToCart, updateCartItemQuantity, updateCartItemOffer,
+    removeProductFromCart, clearCart, setSelectedCustomer, setPaymentMethod, setAppliedOffer, setPointsToRedeem,
+    processSale, loading, error, billData, setBillData, totalItems,
   } = usePOS({ clientId });
 
   const handleCloseBillModal = () => {
@@ -53,9 +33,7 @@ const POS: React.FC = () => {
   }
 
   return (
-    // --- NEW: Three-column layout ---
     <div className="flex h-screen -m-6 bg-gray-100 p-4 space-x-4">
-      {/* Left Column: Product Catalog */}
       <div className="w-2/5 bg-white rounded-xl shadow-lg p-4 flex flex-col">
         <h2 className="text-xl font-bold text-gray-800 mb-3 border-b pb-2">Product Catalog</h2>
         <ProductSelector 
@@ -64,18 +42,16 @@ const POS: React.FC = () => {
         />
       </div>
 
-      {/* Center Column: Current Sale / Cart */}
       <div className="w-2/5 bg-white rounded-xl shadow-lg p-4 flex flex-col">
         <h2 className="text-xl font-bold text-gray-800 mb-3 border-b pb-2">Current Sale</h2>
         <CartDisplay
           cart={cart}
           updateCartItemQuantity={updateCartItemQuantity}
           removeProductFromCart={removeProductFromCart}
+          updateCartItemOffer={updateCartItemOffer}
         />
-        {/* Totals are now part of the CheckoutPanel */}
       </div>
 
-      {/* Right Column: Customer & Checkout */}
       <div className="w-1/5 bg-white rounded-xl shadow-lg p-4 flex flex-col">
         <h2 className="text-xl font-bold text-gray-800 mb-3 border-b pb-2">Checkout</h2>
         <CheckoutPanel
@@ -97,6 +73,7 @@ const POS: React.FC = () => {
           clearCart={clearCart}
           isProcessingSale={isProcessingSale}
           clientId={clientId}
+          totalItems={totalItems}
         />
       </div>
 

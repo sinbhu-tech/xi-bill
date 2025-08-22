@@ -49,21 +49,41 @@ export interface Employee {
 }
 
 
+/**
+ * Defines the possible types of offers.
+ * - PERCENTAGE: A percentage discount off the item subtotal.
+ * - FLAT_AMOUNT: A flat monetary discount per item.
+ * - BOGO_X_Y: "Buy X, Get Y Free".
+ * - FLAT_OFF_X: "Buy X, Get a flat monetary amount off".
+ */
+export type OfferType = 'PERCENTAGE' | 'FLAT_AMOUNT' | 'BOGO_X_Y' | 'FLAT_OFF_X';
+
+/**
+ * Defines where the offer can be applied.
+ * - PRODUCT_SPECIFIC: Can only be applied to specific, linked products.
+ * - GENERAL: Can be applied once to the entire cart subtotal.
+ */
+export type OfferScope = 'PRODUCT_SPECIFIC' | 'GENERAL';
+
 export interface Offer {
   id: string;
+  created_at?: string;
   client_id: string;
   name: string;
-  description: string | null;
-  offer_type: 'PERCENTAGE' | 'FLAT_AMOUNT' | 'BOGO_X_Y' | 'FLAT_OFF_X';
-  application_scope: 'GENERAL' | 'PRODUCT_SPECIFIC'; // This line is added
-  value: number;
-  buy_quantity: number;
-  get_quantity: number;
-  start_date: string;
-  end_date: string;
+  description?: string;
+  offer_type: OfferType;
+  value: number; // Used for PERCENTAGE, FLAT_AMOUNT, and the 'Y' value in FLAT_OFF_X
+  application_scope: OfferScope;
+  start_date: string; // ISO Date string
+  end_date: string; // ISO Date string
   is_active: boolean;
-  created_at: string;
-  updated_at: string | null;
+
+  // --- Fields for specific offer types ---
+  buy_quantity?: number;  // Required for BOGO_X_Y and FLAT_OFF_X
+  get_quantity?: number;  // Required for BOGO_X_Y only
+
+  // This property is not in the DB table but is added via a join query in usePOS.ts
+  product_offers?: { product_id: string }[];
 }
 
 
@@ -163,6 +183,7 @@ export interface ClientInfo {
   is_active: boolean;
   created_at: string;
   updated_at: string | null;
+  points_earning_threshold?: number;
 }
 
 export interface DashboardStats {

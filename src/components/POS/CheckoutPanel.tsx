@@ -1,14 +1,13 @@
 import React from 'react';
 import { CartItem, CustomerWithRewardPoints } from '../../hooks/pos/usePOS';
-import { Offer } from '../../types/common';
-import { Sale } from '../../types/common';
+import { Offer, Sale } from '../../types/common';
 import CustomerSelector from './CustomerSelector';
 import OfferSelector from './OfferSelector';
 import PaymentSummary from './PaymentSummary';
 import Button from '../ui/Button';
 
 interface CheckoutPanelProps {
-  customers: CustomerWithReward_Points[];
+  customers: CustomerWithRewardPoints[];
   offers: Offer[];
   cart: CartItem[];
   selectedCustomer: CustomerWithRewardPoints | null;
@@ -26,27 +25,13 @@ interface CheckoutPanelProps {
   clearCart: () => void;
   isProcessingSale: boolean;
   clientId: string | null;
+  totalItems: number;
 }
 
 const CheckoutPanel: React.FC<CheckoutPanelProps> = ({
-  customers,
-  offers,
-  cart,
-  selectedCustomer,
-  setSelectedCustomer,
-  appliedOffer,
-  setAppliedOffer,
-  pointsToRedeem,
-  setPointsToRedeem,
-  subtotal,
-  totalDiscount,
-  finalTotalAmount,
-  paymentMethod,
-  setPaymentMethod,
-  processSale,
-  clearCart,
-  isProcessingSale,
-  clientId,
+  customers, offers, cart, selectedCustomer, setSelectedCustomer, appliedOffer, setAppliedOffer,
+  pointsToRedeem, setPointsToRedeem, subtotal, totalDiscount, finalTotalAmount, paymentMethod,
+  setPaymentMethod, processSale, clearCart, isProcessingSale, clientId, totalItems,
 }) => {
   return (
     <div className="flex flex-col h-full">
@@ -74,12 +59,14 @@ const CheckoutPanel: React.FC<CheckoutPanelProps> = ({
           paymentMethod={paymentMethod}
           setPaymentMethod={setPaymentMethod}
           pointsToRedeem={pointsToRedeem}
+          totalItems={totalItems}
         />
         <div className="flex flex-col space-y-2 mt-4">
           <Button
             variant="gradient"
             onClick={processSale}
-            disabled={cart.length === 0 || !selectedCustomer || isProcessingSale}
+            // FIX: Removed '!selectedCustomer' so the button can be clicked to trigger the validation.
+            disabled={cart.length === 0 || isProcessingSale}
             className="w-full"
           >
             {isProcessingSale ? 'Processing...' : 'Complete Sale'}
@@ -97,9 +84,5 @@ const CheckoutPanel: React.FC<CheckoutPanelProps> = ({
     </div>
   );
 };
-
-// A small fix is needed in the CustomerSelector to handle the type from usePOS
-// This is a placeholder type until we can get the actual one from the hook
-interface Customer extends CustomerWithRewardPoints {}
 
 export default CheckoutPanel;

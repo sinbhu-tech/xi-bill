@@ -1,17 +1,13 @@
+// src/components/POS/CartItemInfoPopover.tsx
 import React, { useState } from 'react';
 import { Info, Loader2, Tag, X } from 'lucide-react';
 import { CartItem } from '../../hooks/pos/usePOS';
 import { usePermissions } from '../../hooks/auth/usePermissions';
 import { supabase } from '../../lib/supabase';
-import { Product } from '../../types/common';
+import { Offer, Product } from '../../types/common';
 
-interface OfferInfo {
-  name: string;
-  offer_type: string;
-  value: number;
-  buy_quantity: number;
-  get_quantity: number;
-}
+// The OfferInfo type should match the structure returned by your RPC or be compatible with the main Offer type
+interface OfferInfo extends Offer {}
 
 interface CartItemInfoPopoverProps {
   item: CartItem & { products?: Product };
@@ -25,13 +21,23 @@ const CartItemInfoPopover: React.FC<CartItemInfoPopoverProps> = ({ item }) => {
 
   const canViewSensitivePrices = hasPermission('product:view_cost_price') || hasPermission('product:view_wholesale_price');
 
-  const getOfferValue = (offer: OfferInfo) => {
+  /**
+   * Formats an offer object into a human-readable string.
+   * @param offer The offer to format.
+   * @returns A descriptive string for the offer.
+   */
+  const getOfferValue = (offer: OfferInfo): string => {
     switch (offer.offer_type) {
-      case 'PERCENTAGE': return `${offer.value}% Off`;
-      case 'FLAT_AMOUNT': return `₹${offer.value} Off`;
-      case 'BOGO_X_Y': return `Buy ${offer.buy_quantity}, Get ${offer.get_quantity} Free`;
-      case 'FLAT_OFF_X': return `Buy ${offer.buy_quantity}, Get ₹${offer.value} Off`;
-      default: return 'Discount';
+      case 'PERCENTAGE':
+        return `${offer.value}% Off`;
+      case 'FLAT_AMOUNT':
+        return `₹${offer.value} Off`;
+      case 'BOGO_X_Y':
+        return `Buy ${offer.buy_quantity}, Get ${offer.get_quantity} Free`;
+      case 'FLAT_OFF_X':
+        return `Buy ${offer.buy_quantity}, Get ₹${offer.value} Off`;
+      default:
+        return 'Discount';
     }
   };
 
@@ -42,16 +48,22 @@ const CartItemInfoPopover: React.FC<CartItemInfoPopoverProps> = ({ item }) => {
     }
 
     setIsOpen(true);
-    setIsLoading(true);
-    try {
-      const { data, error } = await supabase.rpc('get_product_offers', { p_product_id: item.product_id });
-      if (error) throw error;
-      setOffers(data || []);
-    } catch (error) {
-      console.error("Error fetching product offers:", error);
-      setOffers([]);
-    } finally {
-      setIsLoading(false);
+    if (item.applicableOffers) {
+      // Use the offers already loaded in the cart item to avoid a network call
+      setOffers(item.applicableOffers);
+    } else {
+      // Fallback to fetching if not available (should not happen with new logic)
+      setIsLoading(true);
+      try {
+        const { data, error } = await supabase.rpc('get_product_offers', { p_product_id: item.product_id });
+        if (error) throw error;
+        setOffers(data || []);
+      } catch (error) {
+        console.error("Error fetching product offers:", error);
+        setOffers([]);
+      } finally {
+        setIsLoading(false);
+      }
     }
   };
 
