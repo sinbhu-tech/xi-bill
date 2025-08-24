@@ -1,28 +1,26 @@
 // src/main.tsx
-
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import App from './App';
+import AppRouter from './AppRouter'; // Import the new AppRouter
 import './index.css';
 
-// Import all of our application-wide providers
 import { NotificationProvider } from './context/NotificationContext';
 import { UserProvider } from './context/UserContext';
-import { ReorderProvider } from './context/ReorderContext';
 import { ClientProvider } from './context/ClientContext';
+import { ReorderProvider } from './context/ReorderContext';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <BrowserRouter>
       <NotificationProvider>
-         <ClientProvider>
-          <UserProvider>
+        <UserProvider>
+          <ClientProvider>
             <ReorderProvider>
-              <App />
+              <AppRouter />
             </ReorderProvider>
-          </UserProvider>
-        </ClientProvider>
+          </ClientProvider>
+        </UserProvider>
       </NotificationProvider>
     </BrowserRouter>
   </React.StrictMode>

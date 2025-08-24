@@ -9,6 +9,7 @@ import Button from '../ui/Button';
 import LoadingSpinner from '../ui/LoadingSpinner';
 
 const LoginPage: React.FC = () => {
+  // FIX: State is now for 'username' instead of 'email'
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -23,35 +24,34 @@ const LoginPage: React.FC = () => {
 
   useEffect(() => {
     if (user) {
-      navigate(from, { replace: true });
+      if (user.app_metadata.role === 'super_admin') {
+        navigate('/master-admin', { replace: true });
+      } else {
+        navigate(from, { replace: true });
+      }
     }
   }, [user, navigate, from]);
 
-  // --- FIX: The login logic is now much simpler ---
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
+      // FIX: Check for the client's subdomain before attempting to log in.
       if (!client?.subdomain) {
-        throw new Error("Could not identify the client's subdomain. Please check the URL.");
+        throw new Error("Client could not be identified from the URL. Please check the address.");
       }
 
-      // 1. Construct the full email address from the username input and client subdomain.
+      // FIX: Construct the full email from the username and subdomain.
       const emailToLogin = `${username}@${client.subdomain}.local`;
 
-      // 2. Attempt to sign in with the constructed email.
       const { error } = await supabase.auth.signInWithPassword({
         email: emailToLogin,
         password: password
       });
       
       if (error) {
-        // Provide a generic error to avoid telling attackers if a username is valid.
         throw new Error("Invalid username or password.");
       }
-      
-      // On success, the useEffect hook above will handle the redirect.
-
     } catch (err: any) {
       showNotification(err.message, 'error');
     } finally {
@@ -66,10 +66,11 @@ const LoginPage: React.FC = () => {
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-100">
       <div className="p-8 bg-white rounded-lg shadow-md w-full max-w-sm">
-        <h2 className="text-2xl font-bold text-center">{client?.business_name || 'ApparelBiz ERP'} Login</h2>
+        <h2 className="text-2xl font-bold text-center">{client?.business_name || 'Welcome'}</h2>
+        <p className="text-center text-gray-500 mt-2">Please sign in to continue</p>
         <form onSubmit={handleLogin} className="space-y-4 mt-6">
           
-          {/* --- FIX: Updated UI for username input --- */}
+          {/* FIX: This is the new UI for the username input with the subdomain suffix */}
           <div>
             <label htmlFor="username" className="block text-sm font-medium text-gray-700">Username</label>
             <div className="mt-1 flex items-center border border-gray-300 rounded-md shadow-sm focus-within:ring-2 focus-within:ring-purple-500 focus-within:border-purple-500">
@@ -83,13 +84,15 @@ const LoginPage: React.FC = () => {
                 placeholder="e.g. jsmith"
               />
               {client?.subdomain && (
-                <span className="px-3 text-gray-500 bg-gray-50 rounded-r-md">@{client.subdomain}.local</span>
+                <span className="px-3 text-gray-500 bg-gray-50 self-stretch flex items-center rounded-r-md border-l">
+                  @{client.subdomain}.local
+                </span>
               )}
             </div>
           </div>
 
           <Input id="password" label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-          <Button type="submit" disabled={loading} className="w-full">{loading ? 'Logging in...' : 'Login'}</Button>
+          <Button type="submit" disabled={loading} className="w-full">{loading ? 'Logging in...' : 'Sign In'}</Button>
         </form>
       </div>
     </div>

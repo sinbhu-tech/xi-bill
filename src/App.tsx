@@ -19,11 +19,17 @@ import Settings from './components/Settings/Settings';
 import LowStockReport from './components/Inventory/LowStockReport';
 import BillHistory from './components/BillHistory/BillHistory';
 import AdminPanel from './components/AdminPanel/AdminPanel';
+import SuperAdminGuard from './components/Admin/SuperAdminGuard';
+import MasterAdminLayout from './components/Admin/MasterAdminLayout';
+import ClientDashboard from './components/Admin/ClientDashboard';
+import ClientDetailPage from './components/Admin/ClientDetailPage';
+import InvalidSubdomainPage from './pages/InvalidSubdomainPage';
 
 function App() {
   return (
     <Routes>
       {/* Public routes */}
+      <Route path="/invalid-subdomain" element={<InvalidSubdomainPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/force-password-change" element={<ForcePasswordChangePage />} />
 
@@ -43,6 +49,14 @@ function App() {
           <Route path="admin-panel" element={<AdminPanel />} />
           <Route path="low-stock-report" element={<LowStockReport />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Route>
+      </Route>
+      {/* Super Admin Routes */}
+      {/* Master Admin Panel Routes (Protected by a different guard) */}
+      <Route element={<SuperAdminGuard />}>
+        <Route path="/master-admin" element={<MasterAdminLayout />}>
+          <Route index element={<ClientDashboard />} />
+          <Route path="clients/:clientId" element={<ClientDetailPage />} />
         </Route>
       </Route>
     </Routes>
