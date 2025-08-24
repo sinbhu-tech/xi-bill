@@ -1,4 +1,3 @@
-// src/context/UserContext.tsx
 import React, { createContext, useState, useEffect, useContext, ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { Session, User as SupabaseUser, UserAppMetadata } from '@supabase/supabase-js';
@@ -16,6 +15,8 @@ interface UserContextType {
   session: Session | null;
   loading: boolean;
   logout: () => Promise<void>;
+  permissions: string[]; // Add permissions to the context
+  permissionsLoading: boolean; // Add a specific loading state for permissions
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -24,6 +25,8 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AppUser | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [permissions, setPermissions] = useState<string[]>([]);
+  const [permissionsLoading, setPermissionsLoading] = useState(true);
 
   const buildAppUser = (currentSession: Session | null): AppUser | null => {
     if (currentSession?.user) {
@@ -32,7 +35,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       return {
         ...currentSession.user,
         name: userMetadata.full_name || 'User',
-        // FIX: Prioritize app_metadata.role (for super_admin) over user_metadata.role
         role: appMetadata.role || userMetadata.role || 'authenticated',
         client_id: appMetadata.client_id || null,
         requires_password_change: appMetadata.requires_password_change || false,
@@ -42,6 +44,18 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     return null;
   };
 
+  const fetchPermissions = async () => {
+    setPermissionsLoading(true);
+    const { data, error } = await supabase.rpc('get_user_permissions');
+    if (error) {
+      console.error('Error fetching permissions:', error);
+      setPermissions([]);
+    } else {
+      setPermissions(data || []);
+    }
+    setPermissionsLoading(false);
+  };
+
   useEffect(() => {
     const initializeSession = async () => {
       const { data: { session: initialSession } } = await supabase.auth.getSession();
@@ -49,6 +63,13 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       setSession(initialSession);
       setUser(appUser);
       setLoading(false);
+
+      if (initialSession) {
+        await fetchPermissions();
+      } else {
+        setPermissions([]);
+        setPermissionsLoading(false);
+      }
     };
 
     initializeSession();
@@ -57,6 +78,13 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       const appUser = buildAppUser(newSession);
       setSession(newSession);
       setUser(appUser);
+
+      if (newSession) {
+        fetchPermissions();
+      } else {
+        setPermissions([]);
+        setPermissionsLoading(false);
+      }
     });
 
     return () => {
@@ -68,7 +96,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     await supabase.auth.signOut();
   };
 
-  const value = { user, session, loading, logout };
+  const value = { user, session, loading, logout, permissions, permissionsLoading };
 
   return (
     <UserContext.Provider value={value}>
