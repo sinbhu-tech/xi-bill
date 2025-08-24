@@ -1,149 +1,159 @@
-// src/components/BillHistory/BillHistory.tsx
-import React, { useState } from 'react';
-import { useBills, BillWithDetails } from '../../hooks/bills/useBills';
-import LoadingSpinner from '../ui/LoadingSpinner';
-import Input from '../ui/Input';
+// src/components/BillHistory/ReturnModal.tsx
+import React, { useState, useEffect, useMemo } from 'react';
+import { BillWithDetails } from '../../hooks/bills/useBills';
+import { useReturns } from '../../hooks/returns/useReturns'; // Import your custom hook
 import Button from '../ui/Button';
-import { ChevronDown, ChevronUp, CheckCircle, AlertTriangle } from 'lucide-react';
-import ReturnModal from './ReturnModal';
+import Input from '../ui/Input';
 
-const BillHistory: React.FC = () => {
-  const { bills, loading, error, fetchBills } = useBills();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [expandedBillId, setExpandedBillId] = useState<string | null>(null);
-  
-  const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
-  const [selectedBillForReturn, setSelectedBillForReturn] = useState<BillWithDetails | null>(null);
+interface ReturnModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  bill: BillWithDetails | null;
+}
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    fetchBills(searchTerm);
-  };
+// Represents a single item being prepared for return
+interface ReturnItemState {
+  bill_item_id: string;
+  product_name: string;
+  price_at_sale: number;
+  max_return_quantity: number;
+  return_quantity: number;
+}
 
-  const toggleBillDetails = (billId: string) => {
-    setExpandedBillId(expandedBillId === billId ? null : billId);
-  };
+const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, bill }) => {
+  // Use the hook for processing logic and state
+  const { processReturn, isProcessing } = useReturns();
 
-  const openReturnModal = (bill: BillWithDetails) => {
-    if (bill.has_return) {
-      alert("A return has already been processed for this bill. Only one return is allowed per bill.");
-      return;
+  const [returnItems, setReturnItems] = useState<ReturnItemState[]>([]);
+  const [returnType, setReturnType] = useState<'REFUND' | 'STORE_CREDIT'>('REFUND');
+
+  useEffect(() => {
+    if (bill) {
+      const items = bill.bill_items
+        .filter(item => (item.quantity - item.quantity_returned) > 0)
+        .map(item => ({
+          bill_item_id: item.id,
+          product_name: `${item.product_variants?.products?.name} (${item.product_variants?.size}/${item.product_variants?.color})`,
+          price_at_sale: item.price_at_sale,
+          max_return_quantity: item.quantity - item.quantity_returned,
+          return_quantity: 0,
+        }));
+      setReturnItems(items);
+      setReturnType('REFUND'); // Reset to default when a new bill is selected
+    } else {
+      setReturnItems([]);
     }
-    setSelectedBillForReturn(bill);
-    setIsReturnModalOpen(true);
-  };
-  
-  const closeReturnModal = () => {
-    setIsReturnModalOpen(false);
-    setSelectedBillForReturn(null);
-    fetchBills(searchTerm);
+  }, [bill?.id]);
+
+  // Calculate the total refund amount based on selected items and quantities
+  const totalRefundAmount = useMemo(() => {
+    return returnItems.reduce((total, item) => {
+      return total + (item.return_quantity * item.price_at_sale);
+    }, 0);
+  }, [returnItems]);
+
+  const handleQuantityChange = (bill_item_id: string, newQuantity: number) => {
+    setReturnItems(prevItems =>
+      prevItems.map(item => {
+        if (item.bill_item_id === bill_item_id) {
+          const clampedQuantity = Math.max(0, Math.min(newQuantity, item.max_return_quantity));
+          return { ...item, return_quantity: clampedQuantity };
+        }
+        return item;
+      })
+    );
   };
 
-  if (loading) return <div className="p-6 text-center"><LoadingSpinner /></div>;
-  if (error) return <div className="p-6 text-center text-red-500">Error: {error}</div>;
+  const handleProcessReturn = async () => {
+    if (!bill) return;
+
+    const itemsToProcess = returnItems
+      .filter(item => item.return_quantity > 0)
+      .map(item => ({
+        bill_item_id: item.bill_item_id,
+        quantity: item.return_quantity,
+      }));
+
+    // Use the function from the hook
+    const result = await processReturn({
+      billId: bill.id,
+      returnItems: itemsToProcess,
+      returnType,
+      totalRefundAmount,
+    });
+    
+    // If the return was processed successfully, close the modal
+    if (result) {
+      onClose();
+    }
+  };
+
+  if (!isOpen || !bill) return null;
 
   return (
-    <>
-      <div className="p-6">
-        <h1 className="text-2xl font-bold mb-4">Bill History & Returns</h1>
-        <form onSubmit={handleSearch} className="flex gap-2 mb-4">
-          <Input
-            id="bill-search"
-            placeholder="Search by Bill No, Customer Name, or Mobile..."
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            className="flex-grow"
-          />
-          <Button type="submit">Search</Button>
-        </form>
-
-        <div className="bg-white shadow-md rounded-lg overflow-hidden">
-          {/* Header Row */}
-          <div className="p-4 grid grid-cols-6 gap-4 items-center font-semibold text-gray-600 bg-gray-50 border-b">
-            <div>Bill Number</div>
-            <div>Customer</div>
-            <div>Date</div>
-            <div className="text-right">Amount</div>
-            <div className="text-center">Return Processed</div>
-            <div className="text-right">Actions</div>
-          </div>
-          <div className="divide-y divide-gray-200">
-            {bills.map(bill => (
-              <div key={bill.id}>
-                <div className="p-4 grid grid-cols-6 gap-4 items-center">
-                  <div className="font-semibold cursor-pointer hover:underline" onClick={() => toggleBillDetails(bill.id)}>{bill.bill_number}</div>
-                  <div>{bill.customers?.name || 'Guest'}</div>
-                  <div>{new Date(bill.created_at).toLocaleString('en-IN')}</div>
-                  <div className="font-semibold text-right">₹{bill.final_amount.toLocaleString('en-IN')}</div>
-                  <div className="text-center">
-                    {bill.has_return ? (
-                      <span className="text-green-600 font-bold">Yes</span>
-                    ) : (
-                      <span className="text-gray-500">No</span>
-                    )}
-                  </div>
-                  <div className="flex justify-end items-center">
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      className="mr-4"
-                      onClick={() => openReturnModal(bill)}
-                      disabled={bill.has_return}
-                      title={bill.has_return ? "A return has already been processed for this bill" : "Initiate Return"}
-                    >
-                      Initiate Return
-                    </Button>
-                    <span onClick={() => toggleBillDetails(bill.id)} className="cursor-pointer p-2">
-                      {expandedBillId === bill.id ? <ChevronUp /> : <ChevronDown />}
-                    </span>
-                  </div>
-                </div>
-                {expandedBillId === bill.id && (
-                  <div className="p-4 bg-gray-100 border-t grid grid-cols-2 gap-8">
-                    <div>
-                      <h4 className="font-semibold mb-2">Bill Items:</h4>
-                      <ul className="divide-y">
-                        {bill.bill_items.map(item => (
-                          <li key={item.id} className="py-2 grid grid-cols-3 items-center">
-                            <span>{item.product_variants?.products?.name} ({item.product_variants?.size}/{item.product_variants?.color})</span>
-                            <div className="text-center">
-                              <p>Qty: {item.quantity}</p>
-                              {item.quantity_returned > 0 && <p className="text-sm text-red-600">Returned: {item.quantity_returned}</p>}
-                            </div>
-                            <span className="text-right">@ ₹{item.price_at_sale.toLocaleString('en-IN')}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    {bill.has_return && bill.return_info && (
-                      <div className="border-l pl-8">
-                        <h4 className="font-semibold mb-2">Return Details:</h4>
-                        <p className="text-sm text-gray-600 mb-2">Processed on: {new Date(bill.return_info[0].return_timestamp).toLocaleString('en-IN')}</p>
-                        <ul className="divide-y">
-                          {bill.return_info.map((retItem: any, index: number) => (
-                            <li key={index} className="py-2">
-                              <p className="font-medium">{retItem.product_name} ({retItem.size}/{retItem.color})</p>
-                              <p className="text-sm text-red-600">Returned Quantity: {retItem.quantity_returned}</p>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                )}
+    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center">
+      <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-2xl">
+        <h2 className="text-2xl font-bold mb-4">
+          Initiate Return for Bill #{bill.bill_number}
+        </h2>
+        
+        <div className="space-y-4 max-h-[60vh] overflow-y-auto p-2 border rounded-md">
+          {returnItems.map(item => (
+            <div key={item.bill_item_id} className="grid grid-cols-4 items-center gap-4 p-2 border-b">
+              <span className="col-span-2">{item.product_name}</span>
+              <span className="text-sm text-center">
+                Max: {item.max_return_quantity}
+                <br/>
+                (@ ₹{item.price_at_sale.toLocaleString('en-IN')})
+              </span>
+              <div className="col-span-1">
+                <Input
+                  type="number"
+                  value={item.return_quantity}
+                  onChange={e => handleQuantityChange(item.bill_item_id, parseInt(e.target.value) || 0)}
+                  min="0"
+                  max={item.max_return_quantity}
+                  className="w-full text-center"
+                />
               </div>
-            ))}
+            </div>
+          ))}
+        </div>
+
+        {/* New section for return type and total */}
+        <div className="mt-4 p-4 bg-gray-50 rounded-md">
+          <div className="flex justify-between items-center">
+            <div>
+              <h3 className="font-semibold mb-2">Return Method</h3>
+              <div className="flex gap-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="radio" name="returnType" value="REFUND" checked={returnType === 'REFUND'} onChange={() => setReturnType('REFUND')} />
+                  <span>Cash Refund</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="radio" name="returnType" value="STORE_CREDIT" checked={returnType === 'STORE_CREDIT'} onChange={() => setReturnType('STORE_CREDIT')} />
+                  <span>Store Credit</span>
+                </label>
+              </div>
+            </div>
+            <div className="text-right">
+              <h3 className="font-semibold text-gray-600">Total Amount</h3>
+              <p className="text-2xl font-bold">₹{totalRefundAmount.toLocaleString('en-IN')}</p>
+            </div>
           </div>
         </div>
+        
+        <div className="mt-6 flex justify-end gap-4">
+          <Button variant="outline" onClick={onClose} disabled={isProcessing}>
+            Cancel
+          </Button>
+          <Button onClick={handleProcessReturn} disabled={isProcessing}>
+            {isProcessing ? 'Processing...' : 'Process Return'}
+          </Button>
+        </div>
       </div>
-      
-      <ReturnModal 
-        isOpen={isReturnModalOpen}
-        onClose={closeReturnModal}
-        bill={selectedBillForReturn}
-      />
-    </>
+    </div>
   );
 };
 
-export default BillHistory;
+export default ReturnModal;
