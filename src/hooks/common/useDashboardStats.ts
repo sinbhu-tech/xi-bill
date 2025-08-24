@@ -14,7 +14,8 @@ export function useDashboardStats(clientId: string | null) {
     }
   );
 
-  // --- FIX APPLIED HERE ---
-  // We now return the data object directly, instead of trying to access it as an array.
-  return { stats: data || null, loading, error };
+  // The RPC function returns a single JSON object. This ensures we handle the data correctly.
+  const statsObject = Array.isArray(data) ? data[0] : data;
+
+  return { stats: statsObject || null, loading, error };
 }

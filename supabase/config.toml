@@ -97,3 +97,25 @@ entrypoint = "./functions/generate_unique_username/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/generate_unique_username/*.html" ]
+
+[functions.bulk-product-import-validate]
+enabled = true
+verify_jwt = true
+import_map = "./functions/bulk-product-import-validate/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/bulk-product-import-validate/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/bulk-product-import-validate/*.html" ]
+
+[functions.bulk-product-import-commit]
+enabled = true
+verify_jwt = true
+import_map = "./functions/bulk-product-import-commit/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/bulk-product-import-commit/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/bulk-product-import-commit/*.html" ]
