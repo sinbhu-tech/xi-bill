@@ -14,7 +14,7 @@ export interface CustomerWithRewardPoints extends Customer {
 export interface BillData {
   clientInfo: ClientInfo;
   customer: CustomerWithRewardPoints | null;
-  bill: Bill; // FIX: Changed from 'sale: Sale' to 'bill: Bill'
+  bill: Bill;
   billItems: any[];
   pointsEarned: number;
   pointsRedeemed: number;
@@ -22,6 +22,7 @@ export interface BillData {
   totalItems: number;
 }
 
+// CHANGE: Added optional cost_price and wholesale_price to the CartItem interface
 export interface CartItem extends ProductVariant {
   product_name: string;
   product_base_price: number;
@@ -31,11 +32,24 @@ export interface CartItem extends ProductVariant {
   applicableOffers: Offer[];
   appliedOfferId: string | null;
   discount: number;
+  cost_price?: number | null;
+  wholesale_price?: number | null;
 }
 
 interface UsePOSOptions {
   clientId: string | null;
 }
+
+// CHANGE: Expanded the type for the product data we fetch to include sensitive prices
+type ProductVariantWithFullProduct = ProductVariant & {
+  products: {
+    id: string;
+    name: string;
+    price: number;
+    cost_price: number | null;
+    wholesale_price: number | null;
+  };
+};
 
 export function usePOS({ clientId }: UsePOSOptions) {
   const { showNotification } = useNotification();
@@ -48,7 +62,7 @@ export function usePOS({ clientId }: UsePOSOptions) {
   const [isProcessingSale, setIsProcessingSale] = useState(false);
   const [billData, setBillData] = useState<BillData | null>(null);
 
-  const [productVariants, setProductVariants] = useState<(ProductVariant & { products: { id: string, name: string, price: number } })[]>([]);
+  const [productVariants, setProductVariants] = useState<ProductVariantWithFullProduct[]>([]);
   const [customers, setCustomers] = useState<CustomerWithRewardPoints[]>([]);
   const [offers, setOffers] = useState<Offer[]>([]);
   const [clientInfo, setClientInfo] = useState<ClientInfo | null>(null);
@@ -62,7 +76,8 @@ export function usePOS({ clientId }: UsePOSOptions) {
       setError(null);
       try {
         const [variantsRes, customersRes, offersRes, clientRes] = await Promise.all([
-          supabase.from('product_variants').select('*, products(id, name, price)').eq('client_id', clientId).eq('is_active', true),
+          // CHANGE: Updated the select query to fetch cost_price and wholesale_price from the parent product
+          supabase.from('product_variants').select('*, products(id, name, price, cost_price, wholesale_price)').eq('client_id', clientId).eq('is_active', true),
           supabase.rpc('get_customers_with_rewards', { p_client_id: clientId }),
           supabase.from('offers').select('*, product_offers(product_id)').eq('client_id', clientId).eq('is_active', true),
           supabase.from('clients').select('*').eq('id', clientId).single()
@@ -141,7 +156,7 @@ export function usePOS({ clientId }: UsePOSOptions) {
 
   const finalTotalAmount = Math.max(0, subtotal - totalDiscount - pointsToRedeem);
 
-  const addProductVariantToCart = useCallback((variant: ProductVariant & { products: { id: string, name: string, price: number } }) => {
+  const addProductVariantToCart = useCallback((variant: ProductVariantWithFullProduct) => {
     setCart((prevCart) => {
       const existingItem = prevCart.find((item) => item.id === variant.id);
       const itemPrice = variant.products.price;
@@ -158,6 +173,9 @@ export function usePOS({ clientId }: UsePOSOptions) {
           quantity: 1, 
           subtotal: itemPrice, 
           product_id: variant.products.id,
+          // CHANGE: Added cost_price and wholesale_price when creating the cart item
+          cost_price: variant.products.cost_price,
+          wholesale_price: variant.products.wholesale_price,
           applicableOffers: offers.filter(o => o.application_scope === 'PRODUCT_SPECIFIC' && o.product_offers?.some(po => po.product_id === variant.products.id)),
           appliedOfferId: null,
           discount: 0,

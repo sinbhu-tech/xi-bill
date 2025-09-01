@@ -55,6 +55,12 @@ const Inventory: React.FC = () => {
     }
     setSortConfig({ key, direction });
   };
+  
+  // NEW: A dedicated function to handle returning from the detail page
+  const handleBackFromDetail = () => {
+    refetch(); // Explicitly refetch the data
+    setSelectedProductId(null); // Then navigate back
+  };
 
   const handleDownloadTemplate = () => {
     const templateData = [ { sku: 'TSHIRT-M-RED', adjustment_quantity: 10, cost_price: 450.00, retail_price: 999.00, wholesale_price: 750.00, rack: 'Aisle 3, Shelf B', notes: 'Received new shipment' }, { sku: 'JEANS-L-BLUE', adjustment_quantity: -2, cost_price: '', retail_price: '', wholesale_price: '', rack: 'Aisle 1, Shelf C', notes: 'Damaged goods return' } ];
@@ -113,7 +119,8 @@ const Inventory: React.FC = () => {
   }
   
   if (selectedProductId) {
-    return <ProductDetail productId={selectedProductId} onBack={() => setSelectedProductId(null)} />;
+    // MODIFIED: Pass the new handler function to the onBack prop
+    return <ProductDetail productId={selectedProductId} onBack={handleBackFromDetail} />;
   }
 
   return (
@@ -149,6 +156,7 @@ const Inventory: React.FC = () => {
         sortConfig={sortConfig}
         requestSort={requestSort}
         filterStatus={filterStatus}
+        searchTerm={searchTerm}
       />
       {showProductFormModal && (<ProductFormModal isOpen={showProductFormModal} onClose={() => setShowProductFormModal(false)} initialData={null} onSubmit={handleAddProductSubmit} />)}
       {showBulkUpdateModal && (<BulkUpdateModal isOpen={showBulkUpdateModal} onClose={() => setShowBulkUpdateModal(false)} onDownloadTemplate={handleDownloadTemplate} />)}

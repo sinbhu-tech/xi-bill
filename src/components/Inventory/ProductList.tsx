@@ -13,7 +13,8 @@ interface ProductListProps {
   onDeactivateProduct: (productId: string, productName: string) => void;
   sortConfig: ProductSortConfig;
   requestSort: (key: keyof Product) => void;
-  filterStatus: 'all' | 'active' | 'inactive'; // New prop
+  filterStatus: 'all' | 'active' | 'inactive';
+  searchTerm: string; // NEW: Accept the search term
 }
 
 const formatDateTime = (isoString: string | null) => {
@@ -26,7 +27,7 @@ const formatDateTime = (isoString: string | null) => {
   }
 };
 
-const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDeactivateProduct, sortConfig, requestSort, filterStatus }) => {
+const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDeactivateProduct, sortConfig, requestSort, filterStatus, searchTerm }) => {
   const [expandedProducts, setExpandedProducts] = useState<Set<string>>(new Set());
   const { addItem, isInList } = useReorder();
   const { hasPermission } = usePermissions();
@@ -86,7 +87,6 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
               v => v.is_active && v.stock <= v.low_stock_threshold
             );
 
-            // --- CHANGE: Filter variants based on the status prop ---
             const filteredVariants = product.variants.filter(variant => {
               if (filterStatus === 'all') return true;
               return variant.is_active === (filterStatus === 'active');
@@ -110,7 +110,6 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
                   )}
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{product.rack || 'N/A'}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
-                    {/* --- CHANGE: Updated button to reflect filtered count --- */}
                     <button onClick={() => toggleExpand(product.id)} className="inline-flex items-center text-purple-600 hover:text-purple-800" disabled={filteredVariants.length === 0}>
                        {filteredVariants.length} Variants {expandedProducts.has(product.id) ? <ChevronUp className="h-4 w-4 ml-1" /> : <ChevronDown className="h-4 w-4 ml-1" />}
                     </button>
@@ -133,7 +132,6 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
                     )}
                   </td>
                 </tr>
-                {/* --- CHANGE: Map over filteredVariants and check its length --- */}
                 {expandedProducts.has(product.id) && filteredVariants.length > 0 && (
                   <tr>
                     <td colSpan={6 + (hasPermission('product:view_wholesale_price') ? 1 : 0)} className="p-0">
@@ -152,24 +150,37 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
                             </tr>
                           </thead>
                           <tbody className="bg-white divide-y divide-gray-200">
-                            {filteredVariants.map(variant => (
-                              <tr key={variant.id} className={!variant.is_active ? 'bg-gray-100 text-gray-400' : ''}>
-                                <td className="p-2">{variant.size} / {variant.color}</td>
-                                <td className="p-2">{variant.sku || 'N/A'}</td>
-                                <td className="p-2">{variant.barcode || 'N/A'}</td>
-                                <td className={`p-2 font-medium ${variant.is_active && variant.stock <= variant.low_stock_threshold ? 'text-red-600' : ''}`}>
-                                  {variant.stock}
-                                </td>
-                                <td className="p-2">{variant.low_stock_threshold}</td>
-                                <td className="p-2"><span className={`px-2 py-1 text-xs font-semibold rounded-full ${variant.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{variant.is_active ? 'Active' : 'Inactive'}</span></td>
-                                <td className="p-2 text-gray-500">{formatDateTime(variant.updated_at)}</td>
-                                <td className="p-2 text-right">
-                                  {hasPermission('variant:edit') && (
-                                    <Button variant="ghost" size="icon" onClick={() => addItem(variant)} disabled={isInList(variant.id)} title="Add to Reorder List"><ListPlus className="h-4 w-4 text-purple-600" /></Button>
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
+                            {filteredVariants.map(variant => {
+                              // NEW: Logic to determine if the row should be highlighted
+                              const term = searchTerm.toLowerCase();
+                              const isHighlighted = term && (
+                                variant.sku?.toLowerCase().includes(term) ||
+                                variant.barcode?.toLowerCase().includes(term)
+                              );
+
+                              return (
+                                <tr 
+                                  key={variant.id} 
+                                  // NEW: Apply conditional classes for highlighting
+                                  className={`${isHighlighted ? 'bg-yellow-100 ring-1 ring-yellow-400' : ''} ${!variant.is_active ? 'bg-gray-100 text-gray-400' : ''}`}
+                                >
+                                  <td className="p-2">{variant.size} / {variant.color}</td>
+                                  <td className="p-2">{variant.sku || 'N/A'}</td>
+                                  <td className="p-2">{variant.barcode || 'N/A'}</td>
+                                  <td className={`p-2 font-medium ${variant.is_active && variant.stock <= variant.low_stock_threshold ? 'text-red-600' : ''}`}>
+                                    {variant.stock}
+                                  </td>
+                                  <td className="p-2">{variant.low_stock_threshold}</td>
+                                  <td className="p-2"><span className={`px-2 py-1 text-xs font-semibold rounded-full ${variant.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{variant.is_active ? 'Active' : 'Inactive'}</span></td>
+                                  <td className="p-2 text-gray-500">{formatDateTime(variant.updated_at)}</td>
+                                  <td className="p-2 text-right">
+                                    {hasPermission('variant:edit') && (
+                                      <Button variant="ghost" size="icon" onClick={() => addItem(variant)} disabled={isInList(variant.id)} title="Add to Reorder List"><ListPlus className="h-4 w-4 text-purple-600" /></Button>
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })}
                           </tbody>
                         </table>
                       </div>

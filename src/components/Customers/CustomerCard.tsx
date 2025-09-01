@@ -11,6 +11,25 @@ interface CustomerCardProps {
   onUnblock: (customer: CustomerWithStats) => void;
 }
 
+// --- NEW: Helper function to format dates from DD-MM to D-MMM ---
+const formatDate = (dateString: string | null | undefined): string | null => {
+  if (!dateString) return null;
+  const parts = dateString.split('-');
+  if (parts.length !== 2) return dateString; // Return original if format is unexpected
+
+  const day = parseInt(parts[0], 10);
+  const monthIndex = parseInt(parts[1], 10) - 1;
+
+  const monthNames = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+  if (isNaN(day) || monthIndex < 0 || monthIndex > 11) {
+    return dateString; // Return original if parsing fails
+  }
+
+  return `${day}-${monthNames[monthIndex]}`;
+};
+
+
 const CustomerCard: React.FC<CustomerCardProps> = ({ customer, onEdit, onBlock, onUnblock }) => {
   const cardClasses = `bg-white rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-200 flex flex-col overflow-hidden`;
 
@@ -38,8 +57,22 @@ const CustomerCard: React.FC<CustomerCardProps> = ({ customer, onEdit, onBlock, 
       <div className="p-4 space-y-2">
         <p className="text-sm text-gray-500">{customer.customer_type}</p>
         {customer.email && <p className="text-sm text-gray-600 flex items-center gap-2"><Mail size={14} /> {customer.email}</p>}
-        {customer.birthday && <p className="text-sm text-gray-600 flex items-center gap-2"><Cake size={14} /> {customer.birthday}</p>}
-        {customer.anniversary && <p className="text-sm text-gray-600 flex items-center gap-2"><Heart size={14} /> {customer.anniversary}</p>}
+        
+        {/* --- MODIFIED: Birthday and Anniversary are now on a single row with new formatting --- */}
+        {(customer.birthday || customer.anniversary) && (
+          <div className="flex items-center space-x-4 text-sm text-gray-600">
+            {customer.birthday && (
+              <p className="flex items-center gap-2">
+                <Cake size={14} /> {formatDate(customer.birthday)}
+              </p>
+            )}
+            {customer.anniversary && (
+               <p className="flex items-center gap-2">
+                <Heart size={14} /> {formatDate(customer.anniversary)}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Stats Section */}
