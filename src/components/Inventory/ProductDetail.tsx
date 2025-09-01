@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { ProductWithVariants } from '../../hooks/inventory/useInventory';
 import { ProductVariant } from '../../types/common';
 import Button from '../ui/Button';
-import { ArrowLeft, Edit, Plus, Trash2, RefreshCw, ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { ArrowLeft, Edit, Plus, Trash2, RefreshCw, ArrowDown, ArrowUp, ArrowUpDown, Tag, Box, IndianRupee, ClipboardList } from 'lucide-react';
 import { useInventory } from '../../hooks/inventory/useInventory';
 import { useCategories } from '../../hooks/categories/useCategories';
 import { usePermissions } from '../../hooks/auth/usePermissions';
@@ -22,6 +22,17 @@ type SortConfig = {
   key: keyof ProductVariant;
   direction: 'ascending' | 'descending';
 } | null;
+
+// --- CHANGE: Added helper function for date formatting ---
+const formatDateTime = (isoString: string | null) => {
+  if (!isoString) return 'N/A';
+  try {
+    const date = new Date(isoString);
+    return date.toLocaleString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  } catch (e) {
+    return 'Invalid Date';
+  }
+};
 
 const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
   const { hasPermission } = usePermissions();
@@ -80,7 +91,6 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
     setSortConfig({ key, direction });
   };
 
-  // --- FIX: This component now renders the correct sort icon ---
   const SortIcon = ({ columnKey }: { columnKey: keyof ProductVariant }) => {
     if (!sortConfig || sortConfig.key !== columnKey) {
       return <ArrowUpDown className="h-4 w-4 ml-2 inline text-gray-400" />;
@@ -155,19 +165,64 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
     await reactivateVariant(variantId);
   };
   
+  // --- CHANGE: Replaced with a modern, professional layout ---
   const renderDisplayView = () => (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-      <div><strong className="block text-gray-500">Name</strong>{product.name}</div>
-      <div><strong className="block text-gray-500">Category</strong>{(product as any).categories?.name || 'N/A'}</div>
-      <div><strong className="block text-gray-500">Retail Price</strong>{`₹${Number(product.price).toFixed(2)}`}</div>
-      {hasPermission('product:view_cost_price') && (
-        <div><strong className="block text-gray-500">Cost Price</strong>{(product as any).cost_price ? `₹${Number((product as any).cost_price).toFixed(2)}` : 'N/A'}</div>
-      )}
-      {hasPermission('product:view_wholesale_price') && (
-        <div><strong className="block text-gray-500">Wholesale Price</strong>{(product as any).wholesale_price ? `₹${Number((product as any).wholesale_price).toFixed(2)}` : 'N/A'}</div>
-      )}
-      <div><strong className="block text-gray-500">Rack Location</strong>{(product as any).rack || 'N/A'}</div>
-      <div className="md:col-span-3"><strong className="block text-gray-500">Description</strong>{product.description || 'N/A'}</div>
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 text-sm">
+        <div className="flex items-start space-x-3">
+          <Tag className="h-5 w-5 text-gray-400 mt-1 flex-shrink-0" />
+          <div>
+            <strong className="block text-gray-500">Name</strong>
+            <span className="text-gray-800">{product.name}</span>
+          </div>
+        </div>
+        <div className="flex items-start space-x-3">
+          <Box className="h-5 w-5 text-gray-400 mt-1 flex-shrink-0" />
+          <div>
+            <strong className="block text-gray-500">Category</strong>
+            <span className="text-gray-800">{(product as any).categories?.name || 'N/A'}</span>
+          </div>
+        </div>
+        <div className="flex items-start space-x-3">
+          <IndianRupee className="h-5 w-5 text-gray-400 mt-1 flex-shrink-0" />
+          <div>
+            <strong className="block text-gray-500">Retail Price</strong>
+            <span className="text-gray-800 font-semibold">{`₹${Number(product.price).toFixed(2)}`}</span>
+          </div>
+        </div>
+        {hasPermission('product:view_cost_price') && (
+          <div className="flex items-start space-x-3">
+            <IndianRupee className="h-5 w-5 text-gray-400 mt-1 flex-shrink-0" />
+            <div>
+              <strong className="block text-gray-500">Cost Price</strong>
+              <span className="text-gray-800">{(product as any).cost_price ? `₹${Number((product as any).cost_price).toFixed(2)}` : 'N/A'}</span>
+            </div>
+          </div>
+        )}
+        {hasPermission('product:view_wholesale_price') && (
+          <div className="flex items-start space-x-3">
+            <IndianRupee className="h-5 w-5 text-gray-400 mt-1 flex-shrink-0" />
+            <div>
+              <strong className="block text-gray-500">Wholesale Price</strong>
+              <span className="text-gray-800">{(product as any).wholesale_price ? `₹${Number((product as any).wholesale_price).toFixed(2)}` : 'N/A'}</span>
+            </div>
+          </div>
+        )}
+        <div className="flex items-start space-x-3">
+          <ClipboardList className="h-5 w-5 text-gray-400 mt-1 flex-shrink-0" />
+          <div>
+            <strong className="block text-gray-500">Rack Location</strong>
+            <span className="text-gray-800">{(product as any).rack || 'N/A'}</span>
+          </div>
+        </div>
+        <div className="md:col-span-2 flex items-start space-x-3">
+          <ClipboardList className="h-5 w-5 text-gray-400 mt-1 flex-shrink-0" />
+          <div>
+            <strong className="block text-gray-500">Description</strong>
+            <p className="text-gray-800">{product.description || 'N/A'}</p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 
@@ -182,7 +237,6 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
           {categories.map(cat => (<option key={cat.id} value={cat.id}>{cat.name}</option>))}
         </select>
       </div>
-      
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Input id="product-price" label="Retail Price" type="number" value={editedProduct.price} onChange={e => handleProductFieldChange('price', e.target.value)} />
         {hasPermission('product:view_cost_price') && (
@@ -192,7 +246,6 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
           <Input id="product-wholesale-price" label="Wholesale Price" type="number" value={(editedProduct as any).wholesale_price || ''} onChange={e => handleProductFieldChange('wholesale_price', e.target.value)} />
         )}
       </div>
-      
       <Input id="product-rack" label="Rack Location" value={(editedProduct as any).rack || ''} onChange={e => handleProductFieldChange('rack', e.target.value)} />
       <div className="flex items-center space-x-2">
         <input id="product-is-active" type="checkbox" checked={editedProduct.is_active} onChange={e => handleProductFieldChange('is_active', e.target.checked)} className="h-4 w-4 rounded" />
@@ -205,7 +258,6 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
   return (
     <div className="p-6 space-y-6">
       <Button variant="outline" onClick={onBack} icon={<ArrowLeft className="h-4 w-4" />}>Back to Inventory</Button>
-
       <div className="bg-white p-6 rounded-lg shadow-md">
         <div className="flex justify-between items-start mb-4">
           <div className="flex items-center">
@@ -220,7 +272,6 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
         </div>
         {isEditing && hasPermission('product:edit') ? renderEditingView() : renderDisplayView()}
       </div>
-
       <div className="bg-white p-6 rounded-lg shadow-md">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-bold text-gray-800">Product Variants</h2>
@@ -230,27 +281,36 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 text-sm">
+            {/* --- CHANGE: Updated variants table header with new sortable columns --- */}
             <thead className="bg-gray-50">
-                <tr>
-                  {/* --- FIX: Updated table headers to use the new SortIcon component --- */}
-                  <th className="px-4 py-2 text-left"><button onClick={() => requestSort('size')} className="font-medium text-gray-500 uppercase flex items-center">Size / Color<SortIcon columnKey="size" /></button></th>
-                  <th className="px-4 py-2 text-left"><button onClick={() => requestSort('sku')} className="font-medium text-gray-500 uppercase flex items-center">SKU<SortIcon columnKey="sku" /></button></th>
-                  <th className="px-4 py-2 text-left"><button onClick={() => requestSort('stock')} className="font-medium text-gray-500 uppercase flex items-center">Stock<SortIcon columnKey="stock" /></button></th>
-                  <th className="px-4 py-2 text-left"><button onClick={() => requestSort('is_active')} className="font-medium text-gray-500 uppercase flex items-center">Status<SortIcon columnKey="is_active" /></button></th>
-                  <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Actions</th>
-                </tr>
+              <tr>
+                <th className="px-4 py-2 text-left"><button onClick={() => requestSort('size')} className="font-medium text-gray-500 uppercase flex items-center">Size / Color<SortIcon columnKey="size" /></button></th>
+                <th className="px-4 py-2 text-left"><button onClick={() => requestSort('sku')} className="font-medium text-gray-500 uppercase flex items-center">SKU<SortIcon columnKey="sku" /></button></th>
+                <th className="px-4 py-2 text-left"><button onClick={() => requestSort('barcode')} className="font-medium text-gray-500 uppercase flex items-center">Barcode<SortIcon columnKey="barcode" /></button></th>
+                <th className="px-4 py-2 text-left"><button onClick={() => requestSort('stock')} className="font-medium text-gray-500 uppercase flex items-center">Stock<SortIcon columnKey="stock" /></button></th>
+                <th className="px-4 py-2 text-left"><button onClick={() => requestSort('low_stock_threshold')} className="font-medium text-gray-500 uppercase flex items-center">Threshold<SortIcon columnKey="low_stock_threshold" /></button></th>
+                <th className="px-4 py-2 text-left"><button onClick={() => requestSort('is_active')} className="font-medium text-gray-500 uppercase flex items-center">Status<SortIcon columnKey="is_active" /></button></th>
+                <th className="px-4 py-2 text-left"><button onClick={() => requestSort('updated_at')} className="font-medium text-gray-500 uppercase flex items-center">Last Updated<SortIcon columnKey="updated_at" /></button></th>
+                <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Actions</th>
+              </tr>
             </thead>
+            {/* --- CHANGE: Updated variants table body with new data and conditional styling --- */}
             <tbody className="bg-white divide-y divide-gray-200">
               {sortedVariants.map(variant => (
                 <tr key={variant.id} className={!variant.is_active ? 'bg-gray-50 text-gray-500' : ''}>
                   <td className="px-4 py-2">{variant.size} / {variant.color}</td>
-                  <td className="px-4 py-2">{variant.sku}</td>
-                  <td className="px-4 py-2">{variant.stock}</td>
+                  <td className="px-4 py-2">{variant.sku || 'N/A'}</td>
+                  <td className="px-4 py-2">{variant.barcode || 'N/A'}</td>
+                  <td className={`px-4 py-2 font-medium ${variant.is_active && variant.stock <= variant.low_stock_threshold ? 'text-red-600' : ''}`}>
+                    {variant.stock}
+                  </td>
+                  <td className="px-4 py-2">{variant.low_stock_threshold}</td>
                   <td className="px-4 py-2">
                     <span className={`px-2 py-1 text-xs font-semibold rounded-full ${variant.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                       {variant.is_active ? 'Active' : 'Inactive'}
                     </span>
                   </td>
+                  <td className="px-4 py-2">{formatDateTime(variant.updated_at)}</td>
                   <td className="px-4 py-2 text-right">
                     {variant.is_active ? (
                       <>
@@ -275,7 +335,6 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
           </table>
         </div>
       </div>
-
       {showVariantModal && (
         <VariantFormModal 
           isOpen={showVariantModal}

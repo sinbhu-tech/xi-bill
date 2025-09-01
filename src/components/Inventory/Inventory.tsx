@@ -34,9 +34,8 @@ const Inventory: React.FC = () => {
     addProduct,
     deactivateProductVariants,
     refetch,
-  } = useInventory({ filterStatus, sortConfig }); // searchTerm is no longer passed here
+  } = useInventory({ filterStatus, sortConfig });
 
-  // --- FIX: Client-side search logic for instant filtering ---
   const filteredProducts = useMemo(() => {
     const term = searchTerm.toLowerCase();
     if (!term) return products;
@@ -144,11 +143,12 @@ const Inventory: React.FC = () => {
         </div>
       </div>
       <ProductList 
-        products={filteredProducts} // Pass the client-side filtered products
+        products={filteredProducts}
         onEditProduct={setSelectedProductId} 
         onDeactivateProduct={handleDeactivateProduct}
         sortConfig={sortConfig}
         requestSort={requestSort}
+        filterStatus={filterStatus}
       />
       {showProductFormModal && (<ProductFormModal isOpen={showProductFormModal} onClose={() => setShowProductFormModal(false)} initialData={null} onSubmit={handleAddProductSubmit} />)}
       {showBulkUpdateModal && (<BulkUpdateModal isOpen={showBulkUpdateModal} onClose={() => setShowBulkUpdateModal(false)} onDownloadTemplate={handleDownloadTemplate} />)}

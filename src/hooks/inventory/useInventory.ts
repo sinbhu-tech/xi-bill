@@ -17,9 +17,9 @@ export type ProductSortConfig = {
 } | null;
 
 interface UseInventoryProps {
-  // searchTerm is no longer needed here
   filterStatus?: 'all' | 'active' | 'inactive';
   sortConfig?: ProductSortConfig;
+  includeInactive?: boolean; // Added for flexibility, e.g., in ProductDetail
 }
 
 export const useInventory = ({ filterStatus = 'all', sortConfig = null }: UseInventoryProps = {}) => {
@@ -54,14 +54,11 @@ export const useInventory = ({ filterStatus = 'all', sortConfig = null }: UseInv
         query = query.order('created_at', { ascending: false });
       }
 
-      // Search logic is removed from here
-
       const { data, error: queryError } = await query;
       if (queryError) throw queryError;
 
       let finalProducts = data as ProductWithVariants[];
 
-      // Apply status filter on the client side
       if (filterStatus !== 'all') {
         const isActive = filterStatus === 'active';
         finalProducts = finalProducts.filter(p => 
@@ -117,8 +114,16 @@ export const useInventory = ({ filterStatus = 'all', sortConfig = null }: UseInv
 
   const updateVariant = async (id: string, formData: any) => {
     if (!user?.client_id) throw new Error("Client ID is missing.");
-    const { error } = await supabase.from('product_variants').update(formData)
+    
+    const payload = { ...formData };
+
+    if (payload.stock !== undefined) {
+      payload.last_ordered_at = null;
+    }
+
+    const { error } = await supabase.from('product_variants').update(payload)
       .eq('id', id).eq('client_id', user.client_id);
+      
     if (error) throw error;
     showNotification('Variant updated successfully!', 'success');
   };
@@ -146,6 +151,30 @@ export const useInventory = ({ filterStatus = 'all', sortConfig = null }: UseInv
     if (error) throw error;
     showNotification('All product variants deactivated.', 'success');
   };
+  
+  const markVariantAsOrdered = async (variantId: string) => {
+    if (!user?.client_id) throw new Error("Client ID is missing.");
+    const { error } = await supabase
+      .from('product_variants')
+      .update({ last_ordered_at: new Date().toISOString() })
+      .eq('id', variantId)
+      .eq('client_id', user.client_id);
+    if (error) throw error;
+    showNotification('Variant marked as ordered.', 'success');
+  };
 
-  return { products, loading, error, refetch: fetchProducts, addProduct, updateProduct, addVariant, updateVariant, deactivateVariant, reactivateVariant, deactivateProductVariants };
+  return { 
+    products, 
+    loading, 
+    error, 
+    refetch: fetchProducts, 
+    addProduct, 
+    updateProduct, 
+    addVariant, 
+    updateVariant, 
+    deactivateVariant, 
+    reactivateVariant, 
+    deactivateProductVariants,
+    markVariantAsOrdered,
+  };
 };

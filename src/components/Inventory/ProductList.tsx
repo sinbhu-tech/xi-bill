@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Package as PackageIcon, Edit, Trash2, ChevronDown, ChevronUp, ListPlus, ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { Package as PackageIcon, Edit, Trash2, ChevronDown, ChevronUp, ListPlus, ArrowDown, ArrowUp, ArrowUpDown, AlertTriangle } from 'lucide-react';
 import { ProductWithVariants, ProductSortConfig } from '../../hooks/inventory/useInventory';
 import Button from '../ui/Button';
 import { useReorder } from '../../context/ReorderContext';
@@ -11,9 +11,9 @@ interface ProductListProps {
   products: ProductWithVariants[];
   onEditProduct: (productId: string) => void;
   onDeactivateProduct: (productId: string, productName: string) => void;
-  // --- NEW: Accept sorting props ---
   sortConfig: ProductSortConfig;
   requestSort: (key: keyof Product) => void;
+  filterStatus: 'all' | 'active' | 'inactive'; // New prop
 }
 
 const formatDateTime = (isoString: string | null) => {
@@ -26,7 +26,7 @@ const formatDateTime = (isoString: string | null) => {
   }
 };
 
-const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDeactivateProduct, sortConfig, requestSort }) => {
+const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDeactivateProduct, sortConfig, requestSort, filterStatus }) => {
   const [expandedProducts, setExpandedProducts] = useState<Set<string>>(new Set());
   const { addItem, isInList } = useReorder();
   const { hasPermission } = usePermissions();
@@ -40,7 +40,6 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
     });
   };
 
-  // --- NEW: Helper component for rendering sort icons ---
   const SortIcon = ({ columnKey }: { columnKey: keyof Product }) => {
     if (!sortConfig || sortConfig.key !== columnKey) {
       return <ArrowUpDown className="h-4 w-4 ml-2 inline text-gray-400" />;
@@ -64,78 +63,122 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
   return (
     <div className="bg-white rounded-lg shadow-md overflow-hidden">
       <table className="min-w-full divide-y divide-gray-200">
-        {/* --- FIX: Updated table headers to be clickable buttons for sorting --- */}
         <thead className="bg-gray-50">
           <tr>
             <th className="px-6 py-3 text-left text-xs uppercase"><button onClick={() => requestSort('name')} className="font-medium text-gray-500 flex items-center">Product<SortIcon columnKey="name" /></button></th>
-            <th className="px-6 py-3 text-left text-xs uppercase"><button onClick={() => requestSort('price')} className="font-medium text-gray-500 flex items-center">Selling Price<SortIcon columnKey="price" /></button></th>
+            <th className="px-6 py-3 text-left text-xs uppercase"><button onClick={() => requestSort('price')} className="font-medium text-gray-500 flex items-center">Retail Price<SortIcon columnKey="price" /></button></th>
+            {hasPermission('product:view_wholesale_price') && (
+              <th className="px-6 py-3 text-left text-xs uppercase">
+                <button onClick={() => requestSort('wholesale_price' as keyof Product)} className="font-medium text-gray-500 flex items-center">
+                  Wholesale Price<SortIcon columnKey={'wholesale_price' as keyof Product} />
+                </button>
+              </th>
+            )}
             <th className="px-6 py-3 text-left text-xs uppercase"><button onClick={() => requestSort('rack')} className="font-medium text-gray-500 flex items-center">Rack<SortIcon columnKey="rack" /></button></th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Variants</th>
+            <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Low Stock</th>
             <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
           </tr>
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">
-          {products.map((product) => (
-            <React.Fragment key={product.id}>
-              <tr className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex items-center">
-                    <span className="font-medium text-gray-900">{product.name}</span>
-                    <ProductInfoPopover product={product} />
-                  </div>
-                  <div className="text-sm text-gray-500">{(product as any).categories?.name || 'N/A'}</div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₹{product.price.toLocaleString('en-IN')}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{product.rack || 'N/A'}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm">
-                  <button onClick={() => toggleExpand(product.id)} className="inline-flex items-center text-purple-600 hover:text-purple-800">
-                    {product.variants.length} Variants {expandedProducts.has(product.id) ? <ChevronUp className="h-4 w-4 ml-1" /> : <ChevronDown className="h-4 w-4 ml-1" />}
-                  </button>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  {hasPermission('product:edit') && (
-                    <Button variant="ghost" size="icon" title="View & Edit Product" onClick={() => onEditProduct(product.id)}>
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                  )}
-                  {hasPermission('product:delete') && (
-                    <Button variant="ghost" size="icon" title="Deactivate all variants for this product" onClick={() => onDeactivateProduct(product.id, product.name)}>
-                      <Trash2 className="h-4 w-4 text-red-600" />
-                    </Button>
-                  )}
-                </td>
-              </tr>
-              {expandedProducts.has(product.id) && product.variants.length > 0 && (
-                <tr>
-                  <td colSpan={5} className="p-0">
-                    <div className="bg-gray-50 p-4 border-l-4 border-purple-200">
-                      <table className="min-w-full text-sm">
-                        <thead className="bg-gray-200 text-xs uppercase">
-                          <tr>
-                            <th className="p-2 text-left">Size / Color</th><th className="p-2 text-left">SKU</th><th className="p-2 text-left">Stock</th><th className="p-2 text-left">Status</th><th className="p-2 text-left">Last Updated</th><th className="p-2 text-right">Add to List</th>
-                          </tr>
-                        </thead>
-                        <tbody className="bg-white divide-y divide-gray-200">
-                          {product.variants.map(variant => (
-                            <tr key={variant.id} className={!variant.is_active ? 'bg-gray-100 text-gray-400' : ''}>
-                              <td className="p-2">{variant.size} / {variant.color}</td><td className="p-2">{variant.sku || 'N/A'}</td><td className="p-2 font-medium">{variant.stock}</td>
-                              <td className="p-2"><span className={`px-2 py-1 text-xs font-semibold rounded-full ${variant.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{variant.is_active ? 'Active' : 'Inactive'}</span></td>
-                              <td className="p-2 text-gray-500">{formatDateTime(variant.updated_at)}</td>
-                              <td className="p-2 text-right">
-                                {hasPermission('variant:edit') && (
-                                  <Button variant="ghost" size="icon" onClick={() => addItem(variant)} disabled={isInList(variant.id)} title="Add to Reorder List"><ListPlus className="h-4 w-4 text-purple-600" /></Button>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+          {products.map((product) => {
+            const hasLowStockVariants = product.variants.some(
+              v => v.is_active && v.stock <= v.low_stock_threshold
+            );
+
+            // --- CHANGE: Filter variants based on the status prop ---
+            const filteredVariants = product.variants.filter(variant => {
+              if (filterStatus === 'all') return true;
+              return variant.is_active === (filterStatus === 'active');
+            });
+
+            return (
+              <React.Fragment key={product.id}>
+                <tr className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center">
+                      <span className="font-medium text-gray-900">{product.name}</span>
+                      <ProductInfoPopover product={product} />
                     </div>
+                    <div className="text-sm text-gray-500">{(product as any).categories?.name || 'N/A'}</div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₹{product.price.toLocaleString('en-IN')}</td>
+                  {hasPermission('product:view_wholesale_price') && (
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {product.wholesale_price ? `₹${product.wholesale_price.toLocaleString('en-IN')}` : 'N/A'}
+                    </td>
+                  )}
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{product.rack || 'N/A'}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                    {/* --- CHANGE: Updated button to reflect filtered count --- */}
+                    <button onClick={() => toggleExpand(product.id)} className="inline-flex items-center text-purple-600 hover:text-purple-800" disabled={filteredVariants.length === 0}>
+                       {filteredVariants.length} Variants {expandedProducts.has(product.id) ? <ChevronUp className="h-4 w-4 ml-1" /> : <ChevronDown className="h-4 w-4 ml-1" />}
+                    </button>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-center">
+                    {hasLowStockVariants && (
+                      <AlertTriangle className="h-5 w-5 text-yellow-500 inline-block" title="This product has low stock variants" />
+                    )}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                    {hasPermission('product:edit') && (
+                      <Button variant="ghost" size="icon" title="View & Edit Product" onClick={() => onEditProduct(product.id)}>
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {hasPermission('product:delete') && (
+                      <Button variant="ghost" size="icon" title="Deactivate all variants for this product" onClick={() => onDeactivateProduct(product.id, product.name)}>
+                        <Trash2 className="h-4 w-4 text-red-600" />
+                      </Button>
+                    )}
                   </td>
                 </tr>
-              )}
-            </React.Fragment>
-          ))}
+                {/* --- CHANGE: Map over filteredVariants and check its length --- */}
+                {expandedProducts.has(product.id) && filteredVariants.length > 0 && (
+                  <tr>
+                    <td colSpan={6 + (hasPermission('product:view_wholesale_price') ? 1 : 0)} className="p-0">
+                      <div className="bg-gray-50 p-4 border-l-4 border-purple-200">
+                        <table className="min-w-full text-sm">
+                          <thead className="bg-gray-200 text-xs uppercase">
+                            <tr>
+                              <th className="p-2 text-left">Size / Color</th>
+                              <th className="p-2 text-left">SKU</th>
+                              <th className="p-2 text-left">Bar Code</th>
+                              <th className="p-2 text-left">Stock</th>
+                              <th className="p-2 text-left">Threshold</th>
+                              <th className="p-2 text-left">Status</th>
+                              <th className="p-2 text-left">Last Updated</th>
+                              <th className="p-2 text-right">Add to List</th>
+                            </tr>
+                          </thead>
+                          <tbody className="bg-white divide-y divide-gray-200">
+                            {filteredVariants.map(variant => (
+                              <tr key={variant.id} className={!variant.is_active ? 'bg-gray-100 text-gray-400' : ''}>
+                                <td className="p-2">{variant.size} / {variant.color}</td>
+                                <td className="p-2">{variant.sku || 'N/A'}</td>
+                                <td className="p-2">{variant.barcode || 'N/A'}</td>
+                                <td className={`p-2 font-medium ${variant.is_active && variant.stock <= variant.low_stock_threshold ? 'text-red-600' : ''}`}>
+                                  {variant.stock}
+                                </td>
+                                <td className="p-2">{variant.low_stock_threshold}</td>
+                                <td className="p-2"><span className={`px-2 py-1 text-xs font-semibold rounded-full ${variant.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{variant.is_active ? 'Active' : 'Inactive'}</span></td>
+                                <td className="p-2 text-gray-500">{formatDateTime(variant.updated_at)}</td>
+                                <td className="p-2 text-right">
+                                  {hasPermission('variant:edit') && (
+                                    <Button variant="ghost" size="icon" onClick={() => addItem(variant)} disabled={isInList(variant.id)} title="Add to Reorder List"><ListPlus className="h-4 w-4 text-purple-600" /></Button>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
+            );
+          })}
         </tbody>
       </table>
     </div>

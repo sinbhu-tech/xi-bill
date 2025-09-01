@@ -36,8 +36,7 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({ onChange, defaultRang
   return (
     <div className="flex items-center space-x-2">
       <span className="text-sm font-medium">Date Range:</span>
-      <Select onValuecha
-nge={handleSelectChange} value={range}>
+      <Select onValuechange={handleSelectChange} value={range}>
         <SelectTrigger className="w-[180px]"><SelectValue placeholder="Select a range" /></SelectTrigger>
         <SelectContent>
           <SelectItem value="last7">Last 7 Days</SelectItem>

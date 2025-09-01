@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useMasterClientDetails } from '../../hooks/admin/useMasterClientDetails';
 import { useMasterEmployees } from '../../hooks/admin/useMasterEmployees';
-import { useMasterRoles } from '../../hooks/admin/useMasterRoles'; // We'll need this for the modal
 import LoadingSpinner from '../ui/LoadingSpinner';
 import { ArrowLeft, User, Settings, CreditCard, BarChart2, Plus } from 'lucide-react';
 import Button from '../ui/Button';
@@ -11,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import CreateEmployeeModal from './CreateEmployeeModal';
 import DisplayPasswordModal from '../Employees/DisplayPasswordModal';
 import RoleManager from './RoleManager';
+import BarcodeSettings from './BarcodeSettings'; // Import the new component
 
 type AdminClientTab = 'overview' | 'users' | 'settings' | 'billing';
 
@@ -18,7 +18,6 @@ const ClientDetailPage: React.FC = () => {
   const { clientId } = useParams<{ clientId: string }>();
   const navigate = useNavigate();
   
-  // Use separate, focused hooks for each data type
   const { client, stats, loading: clientLoading } = useMasterClientDetails(clientId);
   const { employees, loading: employeesLoading, createEmployee, enableLogin } = useMasterEmployees(clientId);
   
@@ -66,7 +65,6 @@ const ClientDetailPage: React.FC = () => {
   return (
     <>
       <div className="space-y-6">
-        {/* --- HEADER --- */}
         <div className="flex items-center gap-4">
           <Button variant="outline" size="icon" onClick={() => navigate('/master-admin')}>
             <ArrowLeft size={20} />
@@ -77,7 +75,6 @@ const ClientDetailPage: React.FC = () => {
           </div>
         </div>
         
-        {/* --- TABS --- */}
         <div className="border-b border-gray-200">
           <nav className="-mb-px flex space-x-6" aria-label="Tabs">
             {tabs.map(tab => (
@@ -97,10 +94,9 @@ const ClientDetailPage: React.FC = () => {
           </nav>
         </div>
 
-        {/* --- TAB CONTENT --- */}
         <div>
           {activeTab === 'overview' && (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-6">
                 <Card>
                   <CardHeader><CardTitle>Client Information</CardTitle></CardHeader>
@@ -160,6 +156,14 @@ const ClientDetailPage: React.FC = () => {
               <RoleManager />
             </div>
           )}
+
+          {activeTab === 'settings' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <BarcodeSettings client={client} />
+              {/* You can add other settings components here */}
+            </div>
+          )}
+
         </div>
       </div>
       
