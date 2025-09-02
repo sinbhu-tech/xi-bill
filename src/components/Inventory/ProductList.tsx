@@ -64,21 +64,21 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
   return (
     <div className="bg-white rounded-lg shadow-md overflow-hidden">
       <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
+        <thead className="bg-purple-500">
           <tr>
-            <th className="px-6 py-3 text-left text-xs uppercase"><button onClick={() => requestSort('name')} className="font-medium text-gray-500 flex items-center">Product<SortIcon columnKey="name" /></button></th>
-            <th className="px-6 py-3 text-left text-xs uppercase"><button onClick={() => requestSort('price')} className="font-medium text-gray-500 flex items-center">Retail Price<SortIcon columnKey="price" /></button></th>
+            <th className="px-6 py-3 text-left text-L uppercase"><button onClick={() => requestSort('name')} className="font-large uppercase text-white flex items-center bold">Product<SortIcon columnKey="name" /></button></th>
+            <th className="px-6 py-3 text-left text-L uppercase"><button onClick={() => requestSort('price')} className="font-large uppercase text-white flex items-center bold">Retail Price<SortIcon columnKey="price" /></button></th>
             {hasPermission('product:view_wholesale_price') && (
-              <th className="px-6 py-3 text-left text-xs uppercase">
-                <button onClick={() => requestSort('wholesale_price' as keyof Product)} className="font-medium text-gray-500 flex items-center">
+              <th className="px-6 py-3 text-left text-L uppercase bold">
+                <button onClick={() => requestSort('wholesale_price' as keyof Product)} className="font-large uppercase text-white flex items-center">
                   Wholesale Price<SortIcon columnKey={'wholesale_price' as keyof Product} />
                 </button>
               </th>
             )}
-            <th className="px-6 py-3 text-left text-xs uppercase"><button onClick={() => requestSort('rack')} className="font-medium text-gray-500 flex items-center">Rack<SortIcon columnKey="rack" /></button></th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Variants</th>
-            <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Low Stock</th>
-            <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+            <th className="px-6 py-3 text-left text-L uppercase bold"><button onClick={() => requestSort('rack')} className="font-large uppercase text-white flex items-center">Rack<SortIcon columnKey="rack" /></button></th>
+            <th className="px-6 py-3 text-left text-L font-large text-white uppercase bold">Variants</th>
+            <th className="px-6 py-3 text-center text-L font-large text-white uppercase bold">Low Stock</th>
+            <th className="px-6 py-3 text-right text-L font-large text-white uppercase bold">Actions</th>
           </tr>
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">
