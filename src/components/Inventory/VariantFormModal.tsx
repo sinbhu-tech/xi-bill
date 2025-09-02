@@ -10,9 +10,10 @@ interface VariantFormModalProps {
   onClose: () => void;
   initialData?: ProductVariant | null;
   onSubmit: (formData: VariantFormData) => void;
+  productName: string; // New prop
 }
 
-const VariantFormModal: React.FC<VariantFormModalProps> = ({ isOpen, onClose, initialData, onSubmit }) => {
+const VariantFormModal: React.FC<VariantFormModalProps> = ({ isOpen, onClose, initialData, onSubmit, productName }) => {
   const title = initialData ? 'Edit Variant' : 'Add New Variant';
 
   return (
@@ -21,6 +22,7 @@ const VariantFormModal: React.FC<VariantFormModalProps> = ({ isOpen, onClose, in
         initialData={initialData}
         onSubmit={onSubmit}
         onCancel={onClose}
+        productName={productName} // Pass it down
       />
     </Modal>
   );

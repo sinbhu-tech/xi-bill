@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ProductVariant } from '../../types/common';
 import Input from '../ui/Input';
 import Button from '../ui/Button';
-import { generateBarcode } from '../../utils/barcodeGenerator'; // Import from the new utility file
+import { generateBarcode } from '../../utils/barcodeGenerator';
 
 type VariantFormData = Partial<Omit<ProductVariant, 'id' | 'client_id' | 'product_id' | 'created_at' | 'updated_at'>>;
 
@@ -11,9 +11,10 @@ interface VariantFormProps {
   onSubmit: (formData: VariantFormData) => void;
   onCancel: () => void;
   isSubmitting?: boolean;
+  productName: string; // New prop
 }
 
-const VariantForm: React.FC<VariantFormProps> = ({ initialData, onSubmit, onCancel, isSubmitting }) => {
+const VariantForm: React.FC<VariantFormProps> = ({ initialData, onSubmit, onCancel, isSubmitting, productName }) => {
   const [size, setSize] = useState(initialData?.size.toString() || 'Free');
   const [color, setColor] = useState(initialData?.color || '');
   const [sku, setSku] = useState(initialData?.sku || '');
@@ -22,7 +23,15 @@ const VariantForm: React.FC<VariantFormProps> = ({ initialData, onSubmit, onCanc
   const [lowStockThreshold, setLowStockThreshold] = useState(initialData?.low_stock_threshold.toString() || '10');
   const [isActive, setIsActive] = useState(initialData?.is_active ?? true);
 
-  // New handler for the generate button
+  // NEW: SKU generation logic
+  const handleGenerateSku = () => {
+    const namePart = productName.substring(0, 5).toUpperCase().replace(/\s/g, '');
+    const sizePart = size.substring(0, 2).toUpperCase();
+    const colorPart = color.substring(0, 3).toUpperCase();
+    const randomPart = Math.floor(100 + Math.random() * 900);
+    setSku(`${namePart}-${sizePart}-${colorPart}-${randomPart}`);
+  };
+
   const handleGenerateBarcode = () => {
     setBarcode(generateBarcode());
   };
@@ -46,9 +55,13 @@ const VariantForm: React.FC<VariantFormProps> = ({ initialData, onSubmit, onCanc
         <Input id="variant-size" label="Size" value={size} onChange={(e) => setSize(e.target.value)} />
         <Input id="variant-color" label="Color *" value={color} onChange={(e) => setColor(e.target.value)} required />
       </div>
-      <Input id="variant-sku" label="SKU" value={sku} onChange={(e) => setSku(e.target.value)} />
       
-      {/* Updated Barcode Input with Generate Button */}
+      {/* NEW: SKU input with Generate button */}
+      <div className="flex items-end space-x-2">
+        <Input id="variant-sku" label="SKU" value={sku} onChange={(e) => setSku(e.target.value)} className="flex-grow" />
+        <Button type="button" variant="secondary" onClick={handleGenerateSku}>Generate</Button>
+      </div>
+
       <div className="flex items-end space-x-2">
         <Input id="variant-barcode" label="Barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} className="flex-grow"/>
         <Button type="button" variant="secondary" onClick={handleGenerateBarcode}>Generate</Button>

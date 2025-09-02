@@ -19,7 +19,6 @@ export type ProductSortConfig = {
 interface UseInventoryProps {
   filterStatus?: 'all' | 'active' | 'inactive';
   sortConfig?: ProductSortConfig;
-  includeInactive?: boolean; // Added for flexibility, e.g., in ProductDetail
 }
 
 export const useInventory = ({ filterStatus = 'all', sortConfig = null }: UseInventoryProps = {}) => {
@@ -88,12 +87,21 @@ export const useInventory = ({ filterStatus = 'all', sortConfig = null }: UseInv
     };
   }, [fetchProducts, user?.client_id]);
 
-  const addProduct = async (formData: ProductFormData) => {
+  // MODIFIED: This function now returns the new product's ID
+  const addProduct = async (formData: ProductFormData): Promise<string> => {
     if (!user?.client_id) throw new Error("Client ID is missing.");
     const newProduct = { ...formData, client_id: user.client_id };
-    const { error } = await supabase.from('products').insert([newProduct]);
+    
+    const { data, error } = await supabase
+      .from('products')
+      .insert(newProduct)
+      .select('id')
+      .single();
+
     if (error) throw error;
+    
     showNotification('Product added successfully!', 'success');
+    return data.id;
   };
 
   const updateProduct = async (id: string, formData: ProductUpdateData) => {
@@ -116,7 +124,6 @@ export const useInventory = ({ filterStatus = 'all', sortConfig = null }: UseInv
     if (!user?.client_id) throw new Error("Client ID is missing.");
     
     const payload = { ...formData };
-
     if (payload.stock !== undefined) {
       payload.last_ordered_at = null;
     }

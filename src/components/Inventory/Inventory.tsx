@@ -56,10 +56,9 @@ const Inventory: React.FC = () => {
     setSortConfig({ key, direction });
   };
   
-  // NEW: A dedicated function to handle returning from the detail page
   const handleBackFromDetail = () => {
-    refetch(); // Explicitly refetch the data
-    setSelectedProductId(null); // Then navigate back
+    refetch();
+    setSelectedProductId(null);
   };
 
   const handleDownloadTemplate = () => {
@@ -90,10 +89,14 @@ const Inventory: React.FC = () => {
     showNotification('Export started successfully!', 'success');
   };
 
+  // MODIFIED: This function now handles the redirect
   const handleAddProductSubmit = async (formData: ProductFormData) => {
     try {
-      await addProduct(formData);
+      const newProductId = await addProduct(formData); // Await the new ID
       setShowProductFormModal(false);
+      refetch().then(() => {
+        setSelectedProductId(newProductId); // Navigate to the detail page
+      });
     } catch (err) {
        console.error(err);
        showNotification('Failed to add product.', 'error');
@@ -119,7 +122,6 @@ const Inventory: React.FC = () => {
   }
   
   if (selectedProductId) {
-    // MODIFIED: Pass the new handler function to the onBack prop
     return <ProductDetail productId={selectedProductId} onBack={handleBackFromDetail} />;
   }
 

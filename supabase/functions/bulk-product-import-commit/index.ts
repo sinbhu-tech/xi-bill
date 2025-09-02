@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { v4 as uuidv4 } from 'npm:uuid'; // NEW: Import the UUID library
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -67,7 +68,8 @@ Deno.serve(async (req) => {
           size: row.size,
           color: row.color,
           sku: generateSku(productName, row.size, row.color),
-          barcode: String(Math.floor(100000000000 + Math.random() * 900000000000)),
+          // MODIFIED: Use the standardized UUID-based barcode generator
+          barcode: uuidv4().substring(0, 8).toUpperCase(),
           stock: row.initial_stock || 0,
           low_stock_threshold: row.low_stock_threshold || 10,
         });

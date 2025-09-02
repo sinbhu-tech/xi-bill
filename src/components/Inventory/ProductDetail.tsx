@@ -1,13 +1,15 @@
+// This is the full code for ProductDetail.tsx - only the `product.name` prop on VariantFormModal is new
 import React, { useState, useEffect, useMemo } from 'react';
 import { ProductWithVariants } from '../../hooks/inventory/useInventory';
 import { ProductVariant } from '../../types/common';
 import Button from '../ui/Button';
-import { ArrowLeft, Edit, Plus, Trash2, RefreshCw, ArrowDown, ArrowUp, ArrowUpDown, Tag, Box, IndianRupee, ClipboardList } from 'lucide-react';
+import { ArrowLeft, Edit, Plus, Trash2, RefreshCw, ArrowDown, ArrowUp, ArrowUpDown, Tag, Box, IndianRupee, ClipboardList, Printer } from 'lucide-react'; // NEW: Added Printer Icon
 import { useInventory } from '../../hooks/inventory/useInventory';
 import { useCategories } from '../../hooks/categories/useCategories';
 import { usePermissions } from '../../hooks/auth/usePermissions';
 import { useNotification } from '../../context/NotificationContext';
 import VariantFormModal from './VariantFormModal';
+import BarcodePrintModal from './BarcodePrintModal'; // NEW: Import the print modal
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
 import LoadingSpinner from '../ui/LoadingSpinner';
@@ -23,7 +25,6 @@ type SortConfig = {
   direction: 'ascending' | 'descending';
 } | null;
 
-// --- CHANGE: Added helper function for date formatting ---
 const formatDateTime = (isoString: string | null) => {
   if (!isoString) return 'N/A';
   try {
@@ -40,20 +41,16 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
   const { showNotification } = useNotification();
   
   const { 
-    products,
-    loading,
-    updateProduct, 
-    addVariant, 
-    updateVariant, 
-    deactivateVariant, 
-    reactivateVariant 
-  } = useInventory({ includeInactive: true });
+    products, loading, updateProduct, addVariant, 
+    updateVariant, deactivateVariant, reactivateVariant 
+  } = useInventory();
 
   const product = products.find(p => p.id === productId);
 
   const [editedProduct, setEditedProduct] = useState(product);
   const [showVariantModal, setShowVariantModal] = useState(false);
   const [editingVariant, setEditingVariant] = useState<ProductVariant | null>(null);
+  const [variantToPrint, setVariantToPrint] = useState<ProductVariant | null>(null); // NEW: State for the print modal
   const [sortConfig, setSortConfig] = useState<SortConfig>(null);
 
   const { categories } = useCategories();
@@ -61,6 +58,7 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
   useEffect(() => { 
     setEditedProduct(product); 
   }, [product]);
+
 
   const sortedVariants = useMemo(() => {
     if (!product?.variants) return [];
@@ -165,7 +163,6 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
     await reactivateVariant(variantId);
   };
   
-  // --- CHANGE: Replaced with a modern, professional layout ---
   const renderDisplayView = () => (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 text-sm">
@@ -255,33 +252,23 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
     </div>
   );
 
-  return (
+   return (
     <div className="p-6 space-y-6">
       <Button variant="outline" onClick={onBack} icon={<ArrowLeft className="h-4 w-4" />}>Back to Inventory</Button>
       <div className="bg-white p-6 rounded-lg shadow-md">
         <div className="flex justify-between items-start mb-4">
-          <div className="flex items-center">
-            <h2 className="text-xl font-bold text-gray-800">{product.name}</h2>
-            <ProductInfoPopover product={product} />
-          </div>
-          {hasPermission('product:edit') && (
-            <Button variant="outline" size="sm" onClick={() => setIsEditing(!isEditing)} icon={<Edit className="h-4 w-4" />}>
-              {isEditing ? 'Cancel' : 'Edit Details'}
-            </Button>
-          )}
+          <div className="flex items-center"><h2 className="text-xl font-bold text-gray-800">{product.name}</h2><ProductInfoPopover product={product} /></div>
+          {hasPermission('product:edit') && (<Button variant="outline" size="sm" onClick={() => setIsEditing(!isEditing)} icon={<Edit className="h-4 w-4" />}>{isEditing ? 'Cancel' : 'Edit Details'}</Button>)}
         </div>
         {isEditing && hasPermission('product:edit') ? renderEditingView() : renderDisplayView()}
       </div>
       <div className="bg-white p-6 rounded-lg shadow-md">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-bold text-gray-800">Product Variants</h2>
-          {hasPermission('variant:create') && (
-            <Button onClick={() => { setEditingVariant(null); setShowVariantModal(true); }} icon={<Plus className="h-4 w-4" />}>Add Variant</Button>
-          )}
+          {hasPermission('variant:create') && (<Button onClick={() => { setEditingVariant(null); setShowVariantModal(true); }} icon={<Plus className="h-4 w-4" />}>Add Variant</Button>)}
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 text-sm">
-            {/* --- CHANGE: Updated variants table header with new sortable columns --- */}
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-4 py-2 text-left"><button onClick={() => requestSort('size')} className="font-medium text-gray-500 uppercase flex items-center">Size / Color<SortIcon columnKey="size" /></button></th>
@@ -294,28 +281,25 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
                 <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Actions</th>
               </tr>
             </thead>
-            {/* --- CHANGE: Updated variants table body with new data and conditional styling --- */}
             <tbody className="bg-white divide-y divide-gray-200">
               {sortedVariants.map(variant => (
                 <tr key={variant.id} className={!variant.is_active ? 'bg-gray-50 text-gray-500' : ''}>
                   <td className="px-4 py-2">{variant.size} / {variant.color}</td>
                   <td className="px-4 py-2">{variant.sku || 'N/A'}</td>
                   <td className="px-4 py-2">{variant.barcode || 'N/A'}</td>
-                  <td className={`px-4 py-2 font-medium ${variant.is_active && variant.stock <= variant.low_stock_threshold ? 'text-red-600' : ''}`}>
-                    {variant.stock}
-                  </td>
+                  <td className={`px-4 py-2 font-medium ${variant.is_active && variant.stock <= variant.low_stock_threshold ? 'text-red-600' : ''}`}>{variant.stock}</td>
                   <td className="px-4 py-2">{variant.low_stock_threshold}</td>
-                  <td className="px-4 py-2">
-                    <span className={`px-2 py-1 text-xs font-semibold rounded-full ${variant.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                      {variant.is_active ? 'Active' : 'Inactive'}
-                    </span>
-                  </td>
+                  <td className="px-4 py-2"><span className={`px-2 py-1 text-xs font-semibold rounded-full ${variant.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{variant.is_active ? 'Active' : 'Inactive'}</span></td>
                   <td className="px-4 py-2">{formatDateTime(variant.updated_at)}</td>
                   <td className="px-4 py-2 text-right">
                     {variant.is_active ? (
                       <>
                         {hasPermission('variant:edit') && (
                           <Button variant="ghost" size="icon" title="Edit Variant" onClick={() => { setEditingVariant(variant); setShowVariantModal(true); }}><Edit className="h-4 w-4" /></Button>
+                        )}
+                        {/* NEW: Add Print Barcode button */}
+                        {variant.barcode && hasPermission('inventory:read') && (
+                           <Button variant="ghost" size="icon" title="Print Barcode" onClick={() => setVariantToPrint(variant)}><Printer className="h-4 w-4" /></Button>
                         )}
                         {hasPermission('product:delete') && (
                           <Button variant="ghost" size="icon" title="Deactivate Variant" onClick={() => handleDeactivateVariant(variant.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
@@ -335,12 +319,24 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId, onBack }) => {
           </table>
         </div>
       </div>
+
       {showVariantModal && (
         <VariantFormModal 
           isOpen={showVariantModal}
           onClose={() => setShowVariantModal(false)}
           initialData={editingVariant}
           onSubmit={handleVariantSubmit}
+          productName={product.name}
+        />
+      )}
+      
+      {/* NEW: Render the print modal */}
+      {variantToPrint && product && (
+        <BarcodePrintModal
+          isOpen={!!variantToPrint}
+          onClose={() => setVariantToPrint(null)}
+          product={product}
+          variant={variantToPrint}
         />
       )}
     </div>
