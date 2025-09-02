@@ -69,31 +69,38 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
     <>
       <div className="bg-white rounded-lg shadow-md overflow-hidden">
         <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50"><tr>
-            <th className="px-6 py-3 text-left text-xs uppercase"><button onClick={() => requestSort('name')} className="font-medium text-gray-500 flex items-center">Product<SortIcon columnKey="name" /></button></th>
-            <th className="px-6 py-3 text-left text-xs uppercase"><button onClick={() => requestSort('price')} className="font-medium text-gray-500 flex items-center">Retail Price<SortIcon columnKey="price" /></button></th>
-            {hasPermission('product:view_wholesale_price') && (
-              <th className="px-6 py-3 text-left text-xs uppercase">
-                <button onClick={() => requestSort('wholesale_price' as keyof Product)} className="font-medium text-gray-500 flex items-center">
-                  Wholesale Price<SortIcon columnKey={'wholesale_price' as keyof Product} />
-                </button>
+          {/* MODIFIED: Corrected invalid Tailwind CSS classes and structure */}
+          <thead className="bg-purple-600">
+            <tr>
+              <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">
+                <button onClick={() => requestSort('name')} className="flex items-center w-full">Product<SortIcon columnKey="name" /></button>
               </th>
-            )}
-            <th className="px-6 py-3 text-left text-xs uppercase"><button onClick={() => requestSort('rack')} className="font-medium text-gray-500 flex items-center">Rack<SortIcon columnKey="rack" /></button></th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Variants</th>
-            <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Low Stock</th>
-            <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
-          </tr></thead>
+              <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">
+                <button onClick={() => requestSort('price')} className="flex items-center w-full">Retail Price<SortIcon columnKey="price" /></button>
+              </th>
+              {hasPermission('product:view_wholesale_price') && (
+                <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">
+                  <button onClick={() => requestSort('wholesale_price' as keyof Product)} className="flex items-center w-full">
+                    Wholesale Price<SortIcon columnKey={'wholesale_price' as keyof Product} />
+                  </button>
+                </th>
+              )}
+              <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">
+                <button onClick={() => requestSort('rack')} className="flex items-center w-full">Rack<SortIcon columnKey="rack" /></button>
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">Variants</th>
+              <th className="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">Low Stock</th>
+              <th className="px-6 py-3 text-right text-xs font-bold text-white uppercase tracking-wider">Actions</th>
+            </tr>
+          </thead>
           <tbody className="bg-white divide-y divide-gray-200">{products.map((product) => {
             const hasLowStockVariants = product.variants.some(
               v => v.is_active && v.stock <= v.low_stock_threshold
             );
-
             const filteredVariants = product.variants.filter(variant => {
               if (filterStatus === 'all') return true;
               return variant.is_active === (filterStatus === 'active');
             });
-
             return (
               <React.Fragment key={product.id}>
                 <tr className="hover:bg-gray-50">
@@ -136,7 +143,7 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
                 </tr>
                 {expandedProducts.has(product.id) && filteredVariants.length > 0 && (
                   <tr>
-                    <td colSpan={6 + (hasPermission('product:view_wholesale_price') ? 1 : 0)} className="p-0">
+                    <td colSpan={7 + (hasPermission('product:view_wholesale_price') ? 1 : 0)} className="p-0">
                       <div className="bg-gray-50 p-4 border-l-4 border-purple-200">
                         <table className="min-w-full text-sm">
                           <thead className="bg-gray-200 text-xs uppercase"><tr>
@@ -155,7 +162,6 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
                               variant.sku?.toLowerCase().includes(term) ||
                               variant.barcode?.toLowerCase().includes(term)
                             );
-
                             return (
                               <tr
                                 key={variant.id}

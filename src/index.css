@@ -6,7 +6,7 @@
 body {
   background: linear-gradient(to bottom right, #f0f4f8, #e0e7ed); /* Light blue-grey gradient */
   min-height: 100vh; /* Ensure it covers the full viewport height */
-  font-family: 'Inter', sans-serif; /* Ensure Inter font is used */
+  font-family: 'Inter', 'calibri'; /* Ensure Inter font is used */
 }
 
 /* Custom scrollbar for better aesthetics */
