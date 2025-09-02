@@ -1,110 +1,139 @@
-// src/components/Layout/Sidebar.tsx
 import React, { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Package, ShoppingCart, Users, Briefcase, Gift, BarChart2,
-  AlertTriangle, History, ChevronsLeft, ChevronsRight, SlidersHorizontal // New Icon for Admin Panel
+  SlidersHorizontal, ChevronsLeft, ChevronsRight, ChevronDown, ChevronRight
 } from 'lucide-react';
 
-const Sidebar: React.FC = () => {
-  const location = useLocation();
-  const [isCollapsed, setIsCollapsed] = useState(false);
+// Define the structure for our navigation items and sections
+interface NavigationItem {
+  name: string;
+  href: string;
+}
 
-  const navItems = [
-    { name: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
+interface NavigationSection {
+  name: string;
+  icon: React.ComponentType<{ className?: string }>;
+  items: NavigationItem[];
+}
+
+const Sidebar: React.FC = () => {
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['Inventory', 'Point of Sale']));
+  const location = useLocation();
+
+  // Define the sidebar structure
+  const navigationSections: NavigationSection[] = [
+    { name: 'Dashboard', icon: LayoutDashboard, items: [{ name: 'Dashboard', href: '/dashboard' }] },
     {
-      name: 'Inventory', icon: Package, path: '/inventory',
-      subItems: [
-        { name: 'Product List', path: '/inventory' },
-        { name: 'Low Stock Report', icon: AlertTriangle, path: '/low-stock-report' },
+      name: 'Inventory',
+      icon: Package,
+      items: [
+        { name: 'Product List', href: '/inventory' },
+        { name: 'Low Stock Report', href: '/low-stock-report' },
       ],
     },
-    { 
-      name: 'Point of Sale', icon: ShoppingCart, path: '/pos',
-      subItems: [
-        { name: 'POS Terminal', path: '/pos' },
-        { name: 'Bill History', icon: History, path: '/bill-history' },
-      ]
+    {
+      name: 'Point of Sale',
+      icon: ShoppingCart,
+      items: [
+        { name: 'POS Terminal', href: '/pos' },
+        { name: 'Bill History', href: '/bill-history' },
+      ],
     },
-    { name: 'Customers', icon: Users, path: '/customers' },
-    { name: 'Employees', icon: Briefcase, path: '/employees' },
-    { name: 'Offers', icon: Gift, path: '/offers' },
-    { name: 'Analytics', icon: BarChart2, path: '/analytics' },
-    // Replaced Settings with Admin Panel
-    { name: 'Admin Panel', icon: SlidersHorizontal, path: '/admin-panel' },
+    { name: 'Customers', icon: Users, items: [{ name: 'Customers', href: '/customers' }] },
+    { name: 'Employees', icon: Briefcase, items: [{ name: 'Employees', href: '/employees' }] },
+    { name: 'Offers', icon: Gift, items: [{ name: 'Offers', href: '/offers' }] },
+    { name: 'Analytics', icon: BarChart2, items: [{ name: 'Analytics', href: '/analytics' }] },
+    { name: 'Admin Panel', icon: SlidersHorizontal, items: [{ name: 'Admin Panel', href: '/admin-panel' }] },
   ];
 
-  // ... (The rest of the component remains the same as the last version)
-  const NavItem: React.FC<{ item: typeof navItems[0] }> = ({ item }) => {
-    const isActive = location.pathname === item.path || (item.subItems && location.pathname.startsWith(item.path));
-    
-    return (
-      <NavLink
-        to={item.path}
-        end={!item.subItems}
-        className={`flex items-center w-full p-3 rounded-md text-left transition-colors duration-200 ${
-          isActive
-            ? 'bg-purple-700 bg-opacity-70 font-semibold'
-            : 'hover:bg-purple-700 hover:bg-opacity-50'
-        } ${isCollapsed ? 'justify-center' : ''}`}
-        title={isCollapsed ? item.name : ''}
-      >
-        {item.icon && <item.icon className={`h-5 w-5 ${!isCollapsed ? 'mr-3' : ''}`} />}
-        {!isCollapsed && <span>{item.name}</span>}
-      </NavLink>
-    );
+  const toggleSection = (sectionName: string) => {
+    if (isCollapsed) return;
+    setExpandedSections(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(sectionName)) {
+        newSet.delete(sectionName);
+      } else {
+        newSet.add(sectionName);
+      }
+      return newSet;
+    });
   };
 
-  const SubNavItem: React.FC<{ subItem: NonNullable<typeof navItems[0]['subItems']>[0] }> = ({ subItem }) => {
-    const isActive = location.pathname === subItem.path;
-    return (
-      <NavLink
-        to={subItem.path}
-        className={`flex items-center w-full p-2 rounded-md text-left text-sm transition-colors duration-200 ${
+  const renderNavItem = (item: NavigationItem) => (
+    <NavLink
+      key={item.href}
+      to={item.href}
+      end
+      className={({ isActive }) =>
+        `flex items-center w-full py-2 px-3 rounded-md text-sm transition-colors duration-200 ${
           isActive
-            ? 'bg-purple-700 bg-opacity-70 font-semibold'
-            : 'hover:bg-purple-700 hover:bg-opacity-50'
-        }`}
-      >
-        {subItem.icon && <subItem.icon className="h-4 w-4 mr-2" />}
-        <span>{subItem.name}</span>
-      </NavLink>
-    );
-  };
+            ? 'bg-purple-700 text-white font-medium'
+            : 'text-purple-200 hover:bg-purple-700 hover:text-white'
+        }`
+      }
+    >
+      {item.name}
+    </NavLink>
+  );
 
   return (
-    <div 
-      className={`bg-gradient-to-br from-purple-800 to-indigo-900 text-white flex flex-col shadow-lg transition-all duration-300 ease-in-out ${
+    <aside
+      className={`bg-gradient-to-b from-purple-800 to-indigo-900 text-white flex flex-col shadow-lg transition-all duration-300 ease-in-out ${
         isCollapsed ? 'w-20' : 'w-64'
       }`}
     >
-      <div className="p-6 text-2xl font-bold border-b border-purple-700 border-opacity-50 flex items-center justify-between">
-        {!isCollapsed && <span>ApparelBiz</span>}
+      <div className="flex items-center h-20 px-4 border-b border-purple-700/50">
+        {!isCollapsed && <span className="text-2xl font-bold tracking-wider">ApparelBiz</span>}
       </div>
-      <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
-        {navItems.map((item) => (
-          <div key={item.path}>
-            <NavItem item={item} />
-            {!isCollapsed && item.subItems && location.pathname.startsWith(item.path) && (
-              <div className="ml-8 mt-1 space-y-1">
-                {item.subItems.map((subItem) => (
-                  <SubNavItem key={subItem.path} subItem={subItem} />
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
+
+      <nav className="flex-1 px-3 py-4 space-y-2 overflow-y-auto">
+        {navigationSections.map(section => {
+          const isExpanded = expandedSections.has(section.name);
+          const hasMultipleItems = section.items.length > 1;
+
+          return (
+            <div key={section.name}>
+              <button
+                onClick={() => hasMultipleItems ? toggleSection(section.name) : undefined}
+                className={`w-full flex items-center p-2.5 rounded-lg transition-colors duration-200 ${isCollapsed ? 'justify-center' : ''} ${hasMultipleItems ? 'hover:bg-purple-700' : ''}`}
+                title={isCollapsed ? section.name : ''}
+              >
+                {hasMultipleItems ? (
+                  <>
+                    <section.icon className="h-5 w-5 flex-shrink-0" />
+                    {!isCollapsed && <span className="flex-1 ml-4 font-semibold text-left">{section.name}</span>}
+                    {!isCollapsed && (isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />)}
+                  </>
+                ) : (
+                   <NavLink to={section.items[0].href} className="flex items-center w-full">
+                     <section.icon className="h-5 w-5 flex-shrink-0" />
+                     {!isCollapsed && <span className="flex-1 ml-4 font-semibold text-left">{section.name}</span>}
+                   </NavLink>
+                )}
+              </button>
+              
+              {(!isCollapsed && isExpanded && hasMultipleItems) && (
+                <div className="mt-1 pl-6 ml-2 border-l border-purple-600/50 space-y-1">
+                  {section.items.map(renderNavItem)}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </nav>
-      <div className="p-4 border-t border-purple-700 border-opacity-50">
-        <button 
+
+      <div className="p-3 border-t border-purple-700/50">
+        <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="w-full flex items-center justify-center p-3 rounded-md hover:bg-purple-700 hover:bg-opacity-50 transition-colors"
-          title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+          className="w-full flex items-center justify-center p-3 rounded-md hover:bg-purple-700 transition-colors"
+          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
         >
-          {isCollapsed ? <ChevronsRight /> : <ChevronsLeft />}
+          {isCollapsed ? <ChevronsRight size={20} /> : <ChevronsLeft size={20} />}
         </button>
       </div>
-    </div>
+    </aside>
   );
 };
 
