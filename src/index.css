@@ -32,3 +32,18 @@ body {
 .table-header-gradient {
   background: linear-gradient(to right, #84adf0, #a150ec); /* blue-500 → purple-600 */
 }
+
+@layer utilities {
+  .responsive-cell::before {
+    content: attr(data-label);
+    font-weight: 600;
+    margin-right: 0.5rem;
+    display: inline-block;
+  }
+  
+  @media (min-width: 768px) {
+    .responsive-cell::before {
+      display: none;
+    }
+  }
+}

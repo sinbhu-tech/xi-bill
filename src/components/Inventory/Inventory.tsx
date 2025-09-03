@@ -89,13 +89,12 @@ const Inventory: React.FC = () => {
     showNotification('Export started successfully!', 'success');
   };
 
-  // MODIFIED: This function now handles the redirect
   const handleAddProductSubmit = async (formData: ProductFormData) => {
     try {
-      const newProductId = await addProduct(formData); // Await the new ID
+      const newProductId = await addProduct(formData);
       setShowProductFormModal(false);
       refetch().then(() => {
-        setSelectedProductId(newProductId); // Navigate to the detail page
+        setSelectedProductId(newProductId);
       });
     } catch (err) {
        console.error(err);
@@ -115,10 +114,10 @@ const Inventory: React.FC = () => {
   };
 
   if (loading && !selectedProductId) {
-    return <div className="p-6 flex justify-center"><LoadingSpinner /></div>;
+    return <div className="p-4 md:p-6 flex justify-center"><LoadingSpinner /></div>;
   }
   if (error) {
-    return <div className="p-6 text-center text-red-600"><p>Error: {error}</p></div>;
+    return <div className="p-4 md:p-6 text-center text-red-600"><p>Error: {error}</p></div>;
   }
   
   if (selectedProductId) {
@@ -126,10 +125,12 @@ const Inventory: React.FC = () => {
   }
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="p-4 md:p-6 space-y-6">
+      {/* MODIFIED: Added responsive flex classes */}
+      <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
         <h1 className="text-2xl font-bold text-gray-800">Inventory Management</h1>
-        <div className="flex space-x-2">
+        {/* MODIFIED: Added flex-wrap for smaller screens */}
+        <div className="flex items-center gap-2 flex-wrap">
            <Button onClick={() => refetch()} variant="outline" size="icon" title="Refresh Data"><RefreshCw className="h-4 w-4" /></Button>
            <Button onClick={handleExport} variant="outline" size="sm" icon={<Download className="h-4 w-4"/>}>Export</Button>
            {hasPermission('inventory:bulk_update') && (<Button onClick={() => setShowBulkUpdateModal(true)} variant="secondary" size="sm">Bulk Update</Button>)}
@@ -138,16 +139,18 @@ const Inventory: React.FC = () => {
         </div>
       </div>
       <div className="bg-white p-4 rounded-lg shadow-md">
-        <div className="flex flex-col md:flex-row md:items-center md:space-x-4">
+        <div className="flex flex-col md:flex-row md:items-center gap-4">
           <div className="relative flex-grow">
             <PackageIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <Input id="product-search-inventory" type="text" placeholder="Search products by name, barcode, or SKU..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10"/>
+            <Input id="product-search-inventory" type="text" placeholder="Search products, SKUs..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10"/>
           </div>
-          <div className="flex items-center space-x-2 mt-4 md:mt-0">
+          <div className="flex items-center gap-2 flex-shrink-0">
              <span className="text-sm font-medium text-gray-600">Show:</span>
-             <Button variant={filterStatus === 'all' ? 'primary' : 'outline'} onClick={() => setFilterStatus('all')} size="sm">All</Button>
-             <Button variant={filterStatus === 'active' ? 'primary' : 'outline'} onClick={() => setFilterStatus('active')} size="sm">Active</Button>
-             <Button variant={filterStatus === 'inactive' ? 'primary' : 'outline'} onClick={() => setFilterStatus('inactive')} size="sm">Inactive</Button>
+             <div className="flex items-center gap-1">
+                <Button variant={filterStatus === 'all' ? 'primary' : 'outline'} onClick={() => setFilterStatus('all')} size="sm">All</Button>
+                <Button variant={filterStatus === 'active' ? 'primary' : 'outline'} onClick={() => setFilterStatus('active')} size="sm">Active</Button>
+                <Button variant={filterStatus === 'inactive' ? 'primary' : 'outline'} onClick={() => setFilterStatus('inactive')} size="sm">Inactive</Button>
+             </div>
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 // src/components/BillHistory/ReturnModal.tsx
 import React, { useState, useEffect, useMemo } from 'react';
 import { BillWithDetails } from '../../hooks/bills/useBills';
-import { useReturns } from '../../hooks/returns/useReturns'; // Import your custom hook
+import { useReturns } from '../../hooks/returns/useReturns';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 
@@ -11,7 +11,6 @@ interface ReturnModalProps {
   bill: BillWithDetails | null;
 }
 
-// Represents a single item being prepared for return
 interface ReturnItemState {
   bill_item_id: string;
   product_name: string;
@@ -21,7 +20,6 @@ interface ReturnItemState {
 }
 
 const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, bill }) => {
-  // Use the hook for processing logic and state
   const { processReturn, isProcessing } = useReturns();
 
   const [returnItems, setReturnItems] = useState<ReturnItemState[]>([]);
@@ -39,13 +37,12 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, bill }) => {
           return_quantity: 0,
         }));
       setReturnItems(items);
-      setReturnType('REFUND'); // Reset to default when a new bill is selected
+      setReturnType('REFUND');
     } else {
       setReturnItems([]);
     }
-  }, [bill?.id]);
+  }, [bill]);
 
-  // Calculate the total refund amount based on selected items and quantities
   const totalRefundAmount = useMemo(() => {
     return returnItems.reduce((total, item) => {
       return total + (item.return_quantity * item.price_at_sale);
@@ -73,8 +70,12 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, bill }) => {
         bill_item_id: item.bill_item_id,
         quantity: item.return_quantity,
       }));
+    
+    if (itemsToProcess.length === 0) {
+        alert("Please select a quantity for at least one item to return.");
+        return;
+    }
 
-    // Use the function from the hook
     const result = await processReturn({
       billId: bill.id,
       returnItems: itemsToProcess,
@@ -82,7 +83,6 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, bill }) => {
       totalRefundAmount,
     });
     
-    // If the return was processed successfully, close the modal
     if (result) {
       onClose();
     }
@@ -91,22 +91,25 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, bill }) => {
   if (!isOpen || !bill) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center">
-      <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-2xl">
-        <h2 className="text-2xl font-bold mb-4">
-          Initiate Return for Bill #{bill.bill_number}
+    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center p-4">
+      <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-2xl max-h-[90vh] flex flex-col">
+        <h2 className="text-xl md:text-2xl font-bold mb-4 flex-shrink-0">
+          Return for Bill #{bill.bill_number}
         </h2>
         
-        <div className="space-y-4 max-h-[60vh] overflow-y-auto p-2 border rounded-md">
+        <div className="space-y-4 overflow-y-auto p-2 border rounded-md flex-grow">
           {returnItems.map(item => (
-            <div key={item.bill_item_id} className="grid grid-cols-4 items-center gap-4 p-2 border-b">
-              <span className="col-span-2">{item.product_name}</span>
-              <span className="text-sm text-center">
+            <div key={item.bill_item_id} className="flex flex-col md:grid md:grid-cols-4 items-center gap-4 p-2 border-b">
+              <div className="md:col-span-2 text-center md:text-left">
+                <p className="font-medium">{item.product_name}</p>
+                <p className="text-sm text-gray-500 md:hidden">Max: {item.max_return_quantity} @ ₹{item.price_at_sale.toLocaleString('en-IN')}</p>
+              </div>
+              <span className="hidden md:block text-sm text-center">
                 Max: {item.max_return_quantity}
                 <br/>
                 (@ ₹{item.price_at_sale.toLocaleString('en-IN')})
               </span>
-              <div className="col-span-1">
+              <div className="md:col-span-1 w-full">
                 <Input
                   type="number"
                   value={item.return_quantity}
@@ -120,9 +123,8 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, bill }) => {
           ))}
         </div>
 
-        {/* New section for return type and total */}
-        <div className="mt-4 p-4 bg-gray-50 rounded-md">
-          <div className="flex justify-between items-center">
+        <div className="mt-4 p-4 bg-gray-50 rounded-md flex-shrink-0">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div>
               <h3 className="font-semibold mb-2">Return Method</h3>
               <div className="flex gap-4">
@@ -136,18 +138,18 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, bill }) => {
                 </label>
               </div>
             </div>
-            <div className="text-right">
+            <div className="text-right mt-4 md:mt-0">
               <h3 className="font-semibold text-gray-600">Total Amount</h3>
               <p className="text-2xl font-bold">₹{totalRefundAmount.toLocaleString('en-IN')}</p>
             </div>
           </div>
         </div>
         
-        <div className="mt-6 flex justify-end gap-4">
+        <div className="mt-6 flex justify-end gap-4 flex-shrink-0">
           <Button variant="outline" onClick={onClose} disabled={isProcessing}>
             Cancel
           </Button>
-          <Button onClick={handleProcessReturn} disabled={isProcessing}>
+          <Button onClick={handleProcessReturn} disabled={isProcessing || totalRefundAmount === 0}>
             {isProcessing ? 'Processing...' : 'Process Return'}
           </Button>
         </div>
