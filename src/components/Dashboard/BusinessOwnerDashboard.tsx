@@ -58,7 +58,7 @@ const BusinessOwnerDashboard = ({ stats }: { stats: any }) => {
           <CardHeader><CardTitle>Top Selling Products (Today)</CardTitle></CardHeader>
           <CardContent>
             <Table>
-              <TableHeader><TableRow><TableHead>Product</TableHead><TableHead className="text-right">Units Sold</TableHead></TableRow></TableHeader>
+              <TableHeader className="table-header-gradient text-white"><TableRow><TableHead>Product</TableHead><TableHead className="text-right">Units Sold</TableHead></TableRow></TableHeader>
               <TableBody>
                 {stats.topSellingProductsToday?.length > 0 ? (
                   stats.topSellingProductsToday.map((p: any, i: number) => (
@@ -75,7 +75,7 @@ const BusinessOwnerDashboard = ({ stats }: { stats: any }) => {
           <CardHeader><CardTitle>Items Low on Stock ({stats.lowStockItemsCount ?? 0})</CardTitle></CardHeader>
           <CardContent>
             <Table>
-              <TableHeader><TableRow><TableHead>Product</TableHead><TableHead className="text-right">Stock Left</TableHead></TableRow></TableHeader>
+              <TableHeader className="table-header-gradient text-white"><TableRow><TableHead>Product</TableHead><TableHead className="text-right">Stock Left</TableHead></TableRow></TableHeader>
               <TableBody>
                  {stats.lowStockItemList?.length > 0 ? (
                   stats.lowStockItemList.map((p: any, i: number) => (

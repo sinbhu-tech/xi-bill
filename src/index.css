@@ -28,3 +28,7 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #8b5cf6; /* Purple-500 */
 }
+
+.table-header-gradient {
+  background: linear-gradient(to right, #84adf0, #a150ec); /* blue-500 → purple-600 */
+}

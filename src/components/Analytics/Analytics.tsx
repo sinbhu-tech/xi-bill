@@ -140,7 +140,7 @@ export default function Analytics() {
           <CardHeader><CardTitle>Top Spending Customers</CardTitle></CardHeader>
           <CardContent>
             <Table>
-              <TableHeader><TableRow><TableHead>Customer</TableHead><TableHead>Total Spend</TableHead></TableRow></TableHeader>
+              <TableHeader className="table-header-gradient text-white"><TableRow><TableHead>Customer</TableHead><TableHead>Total Spend</TableHead></TableRow></TableHeader>
               <TableBody>
                 {data.topSpendingCustomers.map((customer) => (
                   <TableRow key={customer.id}>
@@ -157,7 +157,7 @@ export default function Analytics() {
           <CardHeader><CardTitle>Top Spending Resellers</CardTitle></CardHeader>
           <CardContent>
             <Table>
-              <TableHeader><TableRow><TableHead>Reseller</TableHead><TableHead>Total Spend</TableHead></TableRow></TableHeader>
+              <TableHeader className="table-header-gradient text-white"><TableRow><TableHead>Reseller</TableHead><TableHead>Total Spend</TableHead></TableRow></TableHeader>
               <TableBody>
                 {data.topSpendingResellers.map((reseller) => (
                   <TableRow key={reseller.id}>
@@ -177,7 +177,7 @@ export default function Analytics() {
           <CardHeader><CardTitle>Fast Moving Products</CardTitle></CardHeader>
           <CardContent>
             <Table>
-              <TableHeader><TableRow><TableHead>Product</TableHead><TableHead>SKU</TableHead><TableHead>Units Sold</TableHead></TableRow></TableHeader>
+              <TableHeader className="table-header-gradient text-white"><TableRow><TableHead>Product</TableHead><TableHead>SKU</TableHead><TableHead>Units Sold</TableHead></TableRow></TableHeader>
               <TableBody>
                 {data.fastMovingProducts.map((product) => (
                   <TableRow key={product.id}><TableCell>{product.name}</TableCell><TableCell>{product.sku}</TableCell><TableCell>{product.unitsSold}</TableCell></TableRow>
@@ -190,7 +190,7 @@ export default function Analytics() {
           <CardHeader><CardTitle>Slow Moving Products</CardTitle></CardHeader>
           <CardContent>
             <Table>
-              <TableHeader><TableRow><TableHead>Product</TableHead><TableHead>SKU</TableHead><TableHead>Units Sold</TableHead></TableRow></TableHeader>
+              <TableHeader className="table-header-gradient text-white"><TableRow><TableHead>Product</TableHead><TableHead>SKU</TableHead><TableHead>Units Sold</TableHead></TableRow></TableHeader>
               <TableBody>
                 {data.slowMovingProducts.map((product) => (
                   <TableRow key={product.id}><TableCell>{product.name}</TableCell><TableCell>{product.sku}</TableCell><TableCell>{product.unitsSold}</TableCell></TableRow>

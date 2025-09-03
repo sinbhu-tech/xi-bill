@@ -67,7 +67,7 @@ const BillHistory: React.FC = () => {
 
         <div className="bg-white shadow-md rounded-lg overflow-hidden">
           {/* Header Row */}
-          <div className="p-4 grid grid-cols-6 gap-4 items-center font-semibold text-gray-600 bg-gray-50 border-b">
+          <div className="p-4 grid grid-cols-6 gap-4 items-center font-semibold text-gray-600 bg-gray-50 border-b table-header-gradient text-white uppercase">
             <div>Bill Number</div>
             <div>Customer</div>
             <div>Date</div>

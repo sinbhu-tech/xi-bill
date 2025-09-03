@@ -28,7 +28,7 @@ const OfferList: React.FC<OfferListProps> = ({ offers, onEditOffer, onDeleteOffe
   return (
     <div className="bg-white rounded-lg shadow-md overflow-hidden">
       <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-purple-500">
+        <thead className="table-header-gradient text-white">
           <tr>
             <th className="px-6 py-3 text-left text-s font-large text-white bold uppercase">Offer</th>
             <th className="px-6 py-3 text-left text-s font-large text-white bold uppercase">Details</th>

@@ -70,27 +70,27 @@ const ProductList: React.FC<ProductListProps> = ({ products, onEditProduct, onDe
       <div className="bg-white rounded-lg shadow-md overflow-hidden">
         <table className="min-w-full divide-y divide-gray-200">
           {/* MODIFIED: Corrected invalid Tailwind CSS classes and structure */}
-          <thead className="bg-purple-600">
+          <thead className="table-header-gradient text-white">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">
-                <button onClick={() => requestSort('name')} className="flex items-center w-full">Product<SortIcon columnKey="name" /></button>
+              <th className="px-6 py-3 text-left text-L font-bold uppercase tracking-wider">
+                <button onClick={() => requestSort('name')} className="flex items-center w-full uppercase">Product<SortIcon columnKey="name" /></button>
               </th>
-              <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">
-                <button onClick={() => requestSort('price')} className="flex items-center w-full">Retail Price<SortIcon columnKey="price" /></button>
+              <th className="px-6 py-3 text-left text-L font-bold uppercase tracking-wider">
+                <button onClick={() => requestSort('price')} className="flex items-center w-full uppercase">Retail Price<SortIcon columnKey="price" /></button>
               </th>
               {hasPermission('product:view_wholesale_price') && (
-                <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">
-                  <button onClick={() => requestSort('wholesale_price' as keyof Product)} className="flex items-center w-full">
+                <th className="px-6 py-3 text-left text-L font-bold uppercase tracking-wider">
+                  <button onClick={() => requestSort('wholesale_price' as keyof Product)} className="flex items-center w-full uppercase">
                     Wholesale Price<SortIcon columnKey={'wholesale_price' as keyof Product} />
                   </button>
                 </th>
               )}
-              <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">
-                <button onClick={() => requestSort('rack')} className="flex items-center w-full">Rack<SortIcon columnKey="rack" /></button>
+              <th className="px-6 py-3 text-left text-L font-bold uppercase tracking-wider">
+                <button onClick={() => requestSort('rack')} className="flex items-center w-full uppercase">Rack<SortIcon columnKey="rack" /></button>
               </th>
-              <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">Variants</th>
-              <th className="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">Low Stock</th>
-              <th className="px-6 py-3 text-right text-xs font-bold text-white uppercase tracking-wider">Actions</th>
+              <th className="px-6 py-3 text-left text-L font-bold uppercase tracking-wider">Variants</th>
+              <th className="px-6 py-3 text-center text-L font-bold uppercase tracking-wider">Low Stock</th>
+              <th className="px-6 py-3 text-right text-L font-bold uppercase tracking-wider">Actions</th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">{products.map((product) => {

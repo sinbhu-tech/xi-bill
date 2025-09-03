@@ -34,7 +34,7 @@ const InventoryManagerDashboard = ({ stats }: { stats: any }) => {
         <CardHeader><CardTitle>Low Stock Items Details</CardTitle></CardHeader>
         <CardContent>
           <Table>
-            <TableHeader><TableRow><TableHead>Product</TableHead><TableHead>Variant</TableHead><TableHead className="text-right">Stock Left</TableHead></TableRow></TableHeader>
+            <TableHeader className="table-header-gradient text-white"><TableRow><TableHead>Product</TableHead><TableHead>Variant</TableHead><TableHead className="text-right">Stock Left</TableHead></TableRow></TableHeader>
             <TableBody>
                {stats.lowStockItemList?.length > 0 ? (
                 stats.lowStockItemList.map((p: any, i: number) => (
