@@ -1,27 +1,38 @@
 // src/components/BillHistory/BillHistory.tsx
-import React, { useState, useCallback } from 'react';
+import React, { useState, useMemo } from 'react'; // MODIFIED: Removed useCallback, added useMemo
 import { useBills, BillWithDetails } from '../../hooks/bills/useBills';
 import { useNotification } from '../../context/NotificationContext';
 import LoadingSpinner from '../ui/LoadingSpinner';
 import Input from '../ui/Input';
 import Button from '../ui/Button';
-import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronUp, RefreshCw, Search } from 'lucide-react';
 import ReturnModal from './ReturnModal';
 
 const BillHistory: React.FC = () => {
   const { showNotification } = useNotification();
-  const { bills, loading, error, refetch, handleSearch } = useBills();
+  // MODIFIED: useBills no longer returns handleSearch
+  const { bills, loading, error, refetch } = useBills();
   
-  const [localSearchTerm, setLocalSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(''); // Renamed from localSearchTerm for clarity
   const [expandedBillId, setExpandedBillId] = useState<string | null>(null);
   
   const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
   const [selectedBillForReturn, setSelectedBillForReturn] = useState<BillWithDetails | null>(null);
 
-  const handleSubmitSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    handleSearch(localSearchTerm);
-  };
+  // NEW: useMemo hook to perform instant, client-side filtering
+  const filteredBills = useMemo(() => {
+    if (!bills) return [];
+    const term = searchTerm.toLowerCase();
+    if (!term) return bills;
+    
+    return bills.filter(bill => 
+      bill.bill_number.toLowerCase().includes(term) ||
+      bill.customers?.name.toLowerCase().includes(term) ||
+      bill.customers?.mobile.includes(term)
+    );
+  }, [bills, searchTerm]);
+
+  // MODIFIED: Removed the debouncing useEffect and handleSubmitSearch function
 
   const toggleBillDetails = (billId: string) => {
     setExpandedBillId(expandedBillId === billId ? null : billId);
@@ -36,11 +47,11 @@ const BillHistory: React.FC = () => {
     setIsReturnModalOpen(true);
   };
   
-  const closeReturnModal = useCallback(() => {
+  const closeReturnModal = () => { // MODIFIED: No longer needs useCallback here
     setIsReturnModalOpen(false);
     setSelectedBillForReturn(null);
     refetch(); 
-  }, [refetch]);
+  };
 
   if (loading) return <div className="p-4 md:p-6 text-center"><LoadingSpinner /></div>;
   if (error) return <div className="p-4 md:p-6 text-center text-red-500">Error: {error}</div>;
@@ -53,19 +64,18 @@ const BillHistory: React.FC = () => {
           <Button onClick={() => refetch()} variant="outline" size="sm" icon={<RefreshCw size={16}/>}>Refresh</Button>
         </div>
         
-        <form onSubmit={handleSubmitSearch} className="flex gap-2 mb-4">
+        <div className="mb-4">
           <Input
             id="bill-search"
             placeholder="Search by Bill No, Customer Name, or Mobile..."
-            value={localSearchTerm}
-            onChange={e => setLocalSearchTerm(e.target.value)}
-            className="flex-grow"
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            icon={<Search className="h-4 w-4 text-gray-400" />}
+            className="pl-10"
           />
-          <Button type="submit">Search</Button>
-        </form>
+        </div>
 
         <div className="bg-white shadow-md rounded-lg">
-          {/* Header Row for Desktop */}
           <div className="hidden md:grid md:grid-cols-6 gap-4 p-4 font-semibold text-gray-600 bg-gray-50 border-b table-header-gradient text-white uppercase text-sm">
             <div>Bill Number</div>
             <div>Customer</div>
@@ -75,12 +85,11 @@ const BillHistory: React.FC = () => {
             <div className="text-right">Actions</div>
           </div>
 
+          {/* MODIFIED: Map over the new filteredBills array */}
           <div className="divide-y divide-gray-200">
-            {bills && bills.map(bill => (
+            {filteredBills.map(bill => (
               <div key={bill.id}>
                 <div className="p-4 md:grid md:grid-cols-6 md:gap-4 md:items-center">
-                  
-                  {/* --- Mobile Card View --- */}
                   <div className="md:hidden space-y-2">
                     <div className="flex justify-between items-start">
                       <div>
@@ -98,21 +107,16 @@ const BillHistory: React.FC = () => {
                       <div className="responsive-cell" data-label="Returned:">{bill.has_return ? <span className="text-green-600 font-bold">Yes</span> : 'No'}</div>
                     </div>
                   </div>
-
-                  {/* --- Desktop Table View --- */}
                   <div className="hidden md:block font-semibold cursor-pointer hover:underline" onClick={() => toggleBillDetails(bill.id)}>{bill.bill_number}</div>
                   <div className="hidden md:block">{bill.customers?.name || 'Guest'}</div>
                   <div className="hidden md:block">{new Date(bill.created_at).toLocaleString('en-IN')}</div>
                   <div className="hidden md:block font-semibold text-right">₹{bill.final_amount.toLocaleString('en-IN')}</div>
-                  <div className="hidden md:block text-center">
-                    {bill.has_return ? <span className="text-green-600 font-bold">Yes</span> : <span className="text-gray-500">No</span>}
-                  </div>
+                  <div className="hidden md:block text-center">{bill.has_return ? <span className="text-green-600 font-bold">Yes</span> : <span className="text-gray-500">No</span>}</div>
                   <div className="hidden md:flex justify-end items-center">
                     <Button variant="outline" size="sm" className="mr-4" onClick={() => openReturnModal(bill)}>Initiate Return</Button>
                     <span onClick={() => toggleBillDetails(bill.id)} className="cursor-pointer p-2">{expandedBillId === bill.id ? <ChevronUp /> : <ChevronDown />}</span>
                   </div>
                 </div>
-
                 {expandedBillId === bill.id && (
                   <div className="p-4 bg-gray-50 border-t grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div>

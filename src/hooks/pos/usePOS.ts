@@ -5,7 +5,6 @@ import { useNotification } from '../../context/NotificationContext';
 import { ProductVariant, Sale, Offer, ClientInfo, Bill } from '../../types/common';
 import { Customer } from '../../components/Customers/types';
 
-// Define types used throughout the POS module
 export interface CustomerWithRewardPoints extends Customer {
   totalRewardPoints: number;
   expiringPointsInNextMonth: { points: number; expiryDate: string }[];
@@ -22,7 +21,6 @@ export interface BillData {
   totalItems: number;
 }
 
-// CHANGE: Added optional cost_price and wholesale_price to the CartItem interface
 export interface CartItem extends ProductVariant {
   product_name: string;
   product_base_price: number;
@@ -40,7 +38,6 @@ interface UsePOSOptions {
   clientId: string | null;
 }
 
-// CHANGE: Expanded the type for the product data we fetch to include sensitive prices
 type ProductVariantWithFullProduct = ProductVariant & {
   products: {
     id: string;
@@ -49,6 +46,7 @@ type ProductVariantWithFullProduct = ProductVariant & {
     cost_price: number | null;
     wholesale_price: number | null;
   };
+  applicableOffers?: Offer[];
 };
 
 export function usePOS({ clientId }: UsePOSOptions) {
@@ -69,45 +67,53 @@ export function usePOS({ clientId }: UsePOSOptions) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      if (!clientId) { setLoading(false); return; }
-      setLoading(true);
-      setError(null);
-      try {
-        const [variantsRes, customersRes, offersRes, clientRes] = await Promise.all([
-          // CHANGE: Updated the select query to fetch cost_price and wholesale_price from the parent product
-          supabase.from('product_variants').select('*, products(id, name, price, cost_price, wholesale_price)').eq('client_id', clientId).eq('is_active', true),
-          supabase.rpc('get_customers_with_rewards', { p_client_id: clientId }),
-          supabase.from('offers').select('*, product_offers(product_id)').eq('client_id', clientId).eq('is_active', true),
-          supabase.from('clients').select('*').eq('id', clientId).single()
-        ]);
+  // MODIFIED: Encapsulated fetch logic into a useCallback
+  const fetchData = useCallback(async () => {
+    if (!clientId) { setLoading(false); return; }
+    setLoading(true);
+    setError(null);
+    try {
+      const [variantsRes, customersRes, offersRes, clientRes] = await Promise.all([
+        supabase.from('product_variants').select('*, products(id, name, price, cost_price, wholesale_price)').eq('client_id', clientId).eq('is_active', true),
+        supabase.rpc('get_customers_with_rewards', { p_client_id: clientId }),
+        supabase.from('offers').select('*, product_offers(product_id)').eq('client_id', clientId).eq('is_active', true),
+        supabase.from('clients').select('*').eq('id', clientId).single()
+      ]);
 
-        if (variantsRes.error) throw variantsRes.error;
-        if (customersRes.error) throw customersRes.error;
-        if (offersRes.error) throw offersRes.error;
-        if (clientRes.error) throw clientRes.error;
+      if (variantsRes.error) throw variantsRes.error;
+      if (customersRes.error) throw customersRes.error;
+      if (offersRes.error) throw offersRes.error;
+      if (clientRes.error) throw clientRes.error;
 
-        setProductVariants(variantsRes.data as any);
-        setCustomers(customersRes.data || []);
-        setOffers(offersRes.data || []);
-        setClientInfo(clientRes.data);
-      } catch (err: any) {
-        setError(err.message);
-        showNotification('Error loading POS data.', 'error');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
+      const fetchedOffers = offersRes.data || [];
+      const variantsWithOffers = (variantsRes.data as ProductVariantWithFullProduct[]).map(variant => ({
+        ...variant,
+        applicableOffers: fetchedOffers.filter(o => 
+          o.application_scope === 'PRODUCT_SPECIFIC' && 
+          o.product_offers?.some(po => po.product_id === variant.products.id)
+        ),
+      }));
+      
+      setProductVariants(variantsWithOffers);
+      setCustomers(customersRes.data || []);
+      setOffers(fetchedOffers);
+      setClientInfo(clientRes.data);
+    } catch (err: any) {
+      setError(err.message);
+      showNotification('Error loading POS data.', 'error');
+    } finally {
+      setLoading(false);
+    }
   }, [clientId, showNotification]);
 
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+  
   const calculateDiscountValue = (offer: Offer, item: CartItem): number => {
-    switch (offer.offer_type) {
-      case 'PERCENTAGE':
-        return item.subtotal * (offer.value / 100);
-      case 'FLAT_AMOUNT':
-        return Math.min(offer.value * item.quantity, item.subtotal);
+      switch (offer.offer_type) {
+      case 'PERCENTAGE': return item.subtotal * (offer.value / 100);
+      case 'FLAT_AMOUNT': return Math.min(offer.value * item.quantity, item.subtotal);
       case 'BOGO_X_Y':
         if (!offer.buy_quantity || !offer.get_quantity || item.quantity < offer.buy_quantity) return 0;
         const numberOfBogoDeals = Math.floor(item.quantity / offer.buy_quantity);
@@ -116,15 +122,14 @@ export function usePOS({ clientId }: UsePOSOptions) {
         if (!offer.buy_quantity || item.quantity < offer.buy_quantity) return 0;
         const numberOfFlatDeals = Math.floor(item.quantity / offer.buy_quantity);
         return numberOfFlatDeals * offer.value;
-      default:
-        return 0;
+      default: return 0;
     }
   };
 
   const calculateBestOffer = (item: CartItem) => {
+    // ... no changes in this function
     let bestDiscount = 0;
     let bestOfferId: string | null = null;
-    
     item.applicableOffers.forEach(offer => {
       const currentDiscount = calculateDiscountValue(offer, item);
       if (currentDiscount > bestDiscount) {
@@ -137,8 +142,8 @@ export function usePOS({ clientId }: UsePOSOptions) {
 
   const subtotal = useMemo(() => cart.reduce((sum, item) => sum + item.subtotal, 0), [cart]);
   const totalItems = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
-
   const generalOfferDiscount = useMemo(() => {
+    // ... no changes in this function
     if (!appliedGeneralOffer || subtotal === 0) return 0;
     let discount = 0;
     if (appliedGeneralOffer.offer_type === 'PERCENTAGE') {
@@ -148,19 +153,18 @@ export function usePOS({ clientId }: UsePOSOptions) {
     }
     return Math.min(discount, subtotal);
   }, [appliedGeneralOffer, subtotal]);
-
   const totalDiscount = useMemo(() => {
+    // ... no changes in this function
     const itemDiscounts = cart.reduce((sum, item) => sum + item.discount, 0);
     return itemDiscounts + generalOfferDiscount;
   }, [cart, generalOfferDiscount]);
-
   const finalTotalAmount = Math.max(0, subtotal - totalDiscount - pointsToRedeem);
 
   const addProductVariantToCart = useCallback((variant: ProductVariantWithFullProduct) => {
+    // ... no changes in this function
     setCart((prevCart) => {
       const existingItem = prevCart.find((item) => item.id === variant.id);
       const itemPrice = variant.products.price;
-
       if (existingItem) {
         const updatedItem = { ...existingItem, quantity: existingItem.quantity + 1, subtotal: (existingItem.quantity + 1) * itemPrice };
         const { appliedOfferId, discount } = calculateBestOffer(updatedItem);
@@ -173,10 +177,9 @@ export function usePOS({ clientId }: UsePOSOptions) {
           quantity: 1, 
           subtotal: itemPrice, 
           product_id: variant.products.id,
-          // CHANGE: Added cost_price and wholesale_price when creating the cart item
           cost_price: variant.products.cost_price,
           wholesale_price: variant.products.wholesale_price,
-          applicableOffers: offers.filter(o => o.application_scope === 'PRODUCT_SPECIFIC' && o.product_offers?.some(po => po.product_id === variant.products.id)),
+          applicableOffers: variant.applicableOffers || [],
           appliedOfferId: null,
           discount: 0,
         };
@@ -184,9 +187,10 @@ export function usePOS({ clientId }: UsePOSOptions) {
         return [...prevCart, { ...newItem, appliedOfferId, discount }];
       }
     });
-  }, [offers]);
+  }, []);
 
   const updateCartItemOffer = useCallback((variantId: string, offerId: string | null) => {
+    // ... no changes in this function
     setCart(currentCart => currentCart.map(item => {
       if (item.id === variantId) {
         const selectedOffer = offers.find(o => o.id === offerId);
@@ -199,8 +203,8 @@ export function usePOS({ clientId }: UsePOSOptions) {
       return item;
     }));
   }, [offers]);
-
   const updateCartItemQuantity = useCallback((variantId: string, newQuantity: number) => {
+    // ... no changes in this function
     setCart((prevCart) => {
       if (newQuantity <= 0) { return prevCart.filter((item) => item.id !== variantId); }
       return prevCart.map((item) => {
@@ -213,94 +217,80 @@ export function usePOS({ clientId }: UsePOSOptions) {
       });
     });
   }, [offers]);
-
   const removeProductFromCart = useCallback((variantId: string) => {
+    // ... no changes in this function
     setCart((prevCart) => prevCart.filter((item) => item.id !== variantId));
   }, []);
-
   const clearCart = useCallback(() => {
+    // ... no changes in this function
     setCart([]);
     setSelectedCustomer(null);
     setAppliedGeneralOffer(null);
     setPointsToRedeem(0);
     setPaymentMethod('Cash');
   }, []);
-
   const processSale = useCallback(async () => {
+    // ... no changes in this function
     if (cart.length === 0) {
-      showNotification('Cart is empty. Please add products to proceed.', 'info');
-      return;
-    }
-    if (!selectedCustomer) {
-      showNotification('Please select a customer for the sale.', 'error');
-      return;
-    }
-    if (!clientId || !clientInfo) {
-      showNotification('Client information not available. Cannot process sale.', 'error');
-      return;
-    }
-    
-    setIsProcessingSale(true);
-    try {
-      const { data: newBill, error } = await supabase.rpc('process_sale', {
-        p_client_id: clientId,
-        p_customer_id: selectedCustomer.id,
-        p_cart_items: cart.map(item => ({
-          product_variant_id: item.id,
-          quantity: item.quantity,
-          price_at_sale: item.product_base_price,
-          discount_amount: item.discount,
-        })),
-        p_payment_method: paymentMethod,
-        p_points_redeemed: pointsToRedeem,
-        p_total_discount: totalDiscount,
-        p_final_total: finalTotalAmount,
-        p_subtotal: subtotal,
-      });
-
-      if (error) throw error;
-
-      showNotification('Sale processed successfully!', 'success');
+        showNotification('Cart is empty. Please add products to proceed.', 'info');
+        return;
+      }
+      if (!selectedCustomer) {
+        showNotification('Please select a customer for the sale.', 'error');
+        return;
+      }
+      if (!clientId || !clientInfo) {
+        showNotification('Client information not available. Cannot process sale.', 'error');
+        return;
+      }
       
-      const generatedBillData: BillData = {
-        clientInfo,
-        customer: selectedCustomer,
-        bill: newBill,
-        billItems: cart.map(item => {
-          const appliedOffer = offers.find(o => o.id === item.appliedOfferId);
-          return {
-            id: item.id,
-            product_name: item.product_name,
-            size: item.size,
-            color: item.color,
-            quantity: item.quantity,
-            price_at_sale: item.product_base_price,
-            total_price: item.subtotal,
-            appliedOffer: appliedOffer || null,
-            discount: item.discount,
-          };
-        }),
-        pointsEarned: newBill.points_earned,
-        pointsRedeemed: pointsToRedeem,
-        appliedOffer: appliedGeneralOffer,
-        totalItems,
-      };
-
-      setBillData(generatedBillData);
-
-    } catch (err: any) {
-      console.error('Error processing sale:', err);
-      showNotification(`Error processing sale: ${err.message || 'Unknown error'}`, 'error');
-    } finally {
-      setIsProcessingSale(false);
-    }
+      setIsProcessingSale(true);
+      try {
+        const { data: newBill, error } = await supabase.rpc('process_sale', {
+          p_client_id: clientId, p_customer_id: selectedCustomer.id,
+          p_cart_items: cart.map(item => ({
+            product_variant_id: item.id, quantity: item.quantity,
+            price_at_sale: item.product_base_price, discount_amount: item.discount,
+          })),
+          p_payment_method: paymentMethod, p_points_redeemed: pointsToRedeem,
+          p_total_discount: totalDiscount, p_final_total: finalTotalAmount,
+          p_subtotal: subtotal,
+        });
+  
+        if (error) throw error;
+  
+        showNotification('Sale processed successfully!', 'success');
+        
+        const generatedBillData: BillData = {
+          clientInfo, customer: selectedCustomer, bill: newBill,
+          billItems: cart.map(item => {
+            const appliedOffer = offers.find(o => o.id === item.appliedOfferId);
+            return {
+              id: item.id, product_name: item.product_name, size: item.size, color: item.color,
+              quantity: item.quantity, price_at_sale: item.product_base_price,
+              total_price: item.subtotal, appliedOffer: appliedOffer || null,
+              discount: item.discount,
+            };
+          }),
+          pointsEarned: newBill.points_earned, pointsRedeemed: pointsToRedeem,
+          appliedOffer: appliedGeneralOffer, totalItems,
+        };
+  
+        setBillData(generatedBillData);
+  
+      } catch (err: any) {
+        console.error('Error processing sale:', err);
+        showNotification(`Error processing sale: ${err.message || 'Unknown error'}`, 'error');
+      } finally {
+        setIsProcessingSale(false);
+      }
   }, [cart, selectedCustomer, paymentMethod, totalDiscount, finalTotalAmount, pointsToRedeem, clientId, appliedGeneralOffer, showNotification, clientInfo, offers, subtotal, totalItems]);
-
+  
   return {
     cart, productVariants, customers, offers, selectedCustomer, paymentMethod, appliedOffer: appliedGeneralOffer, pointsToRedeem,
     subtotal, totalDiscount, finalTotalAmount, isProcessingSale, addProductVariantToCart, updateCartItemQuantity, updateCartItemOffer,
     removeProductFromCart, clearCart, setSelectedCustomer, setPaymentMethod, setAppliedOffer: setAppliedGeneralOffer, setPointsToRedeem,
     processSale, loading, error, billData, setBillData,
-    totalItems,
+    totalItems, refetch: fetchData,
   };
 }

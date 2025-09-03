@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { ProductVariant } from '../../types/common';
 import Input from '../ui/Input';
 import Button from '../ui/Button';
@@ -11,11 +11,12 @@ interface VariantFormProps {
   onSubmit: (formData: VariantFormData) => void;
   onCancel: () => void;
   isSubmitting?: boolean;
-  productName: string; // New prop
+  productName: string;
 }
 
 const VariantForm: React.FC<VariantFormProps> = ({ initialData, onSubmit, onCancel, isSubmitting, productName }) => {
-  const [size, setSize] = useState(initialData?.size.toString() || 'Free');
+  // MODIFIED: Removed 'Free' as the default value for size
+  const [size, setSize] = useState(initialData?.size.toString() || '');
   const [color, setColor] = useState(initialData?.color || '');
   const [sku, setSku] = useState(initialData?.sku || '');
   const [barcode, setBarcode] = useState(initialData?.barcode || '');
@@ -23,23 +24,29 @@ const VariantForm: React.FC<VariantFormProps> = ({ initialData, onSubmit, onCanc
   const [lowStockThreshold, setLowStockThreshold] = useState(initialData?.low_stock_threshold.toString() || '10');
   const [isActive, setIsActive] = useState(initialData?.is_active ?? true);
 
-  // NEW: SKU generation logic
-  const handleGenerateSku = () => {
+  const handleGenerateSku = useCallback(() => {
     const namePart = productName.substring(0, 5).toUpperCase().replace(/\s/g, '');
     const sizePart = size.substring(0, 2).toUpperCase();
     const colorPart = color.substring(0, 3).toUpperCase();
     const randomPart = Math.floor(100 + Math.random() * 900);
     setSku(`${namePart}-${sizePart}-${colorPart}-${randomPart}`);
-  };
+  }, [productName, size, color]);
 
-  const handleGenerateBarcode = () => {
+  const handleGenerateBarcode = useCallback(() => {
     setBarcode(generateBarcode());
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!initialData) {
+      handleGenerateSku();
+      handleGenerateBarcode();
+    }
+  }, [initialData, handleGenerateSku, handleGenerateBarcode]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit({
-      size: size || 'Free',
+      size: size || 'Free', // Keep 'Free' as a fallback if the user leaves it empty
       color,
       sku: sku || null,
       barcode: barcode || null,
@@ -56,7 +63,6 @@ const VariantForm: React.FC<VariantFormProps> = ({ initialData, onSubmit, onCanc
         <Input id="variant-color" label="Color *" value={color} onChange={(e) => setColor(e.target.value)} required />
       </div>
       
-      {/* NEW: SKU input with Generate button */}
       <div className="flex items-end space-x-2">
         <Input id="variant-sku" label="SKU" value={sku} onChange={(e) => setSku(e.target.value)} className="flex-grow" />
         <Button type="button" variant="secondary" onClick={handleGenerateSku}>Generate</Button>

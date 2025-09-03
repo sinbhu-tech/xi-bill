@@ -3,12 +3,14 @@ import { useInventory } from '../../hooks/inventory/useInventory';
 import { useReorder } from '../../context/ReorderContext';
 import LoadingSpinner from '../ui/LoadingSpinner';
 import Button from '../ui/Button';
-import { ListPlus, PackageSearch, CheckCircle2, Clock, Barcode as BarcodeIcon } from 'lucide-react';
+import Input from '../ui/Input'; // NEW: Import Input
+import { ListPlus, PackageSearch, CheckCircle2, Clock, Barcode as BarcodeIcon, Search } from 'lucide-react'; // NEW: Import Search
 
 const LowStockReport: React.FC = () => {
   const { products, loading, error, markVariantAsOrdered } = useInventory();
   const { addItem, isInList } = useReorder();
   const [filterStatus, setFilterStatus] = useState<'all' | 'pending' | 'ordered'>('all');
+  const [searchTerm, setSearchTerm] = useState(''); // NEW: State for search term
 
   const lowStockVariants = useMemo(() => {
     return products.flatMap(p =>
@@ -16,17 +18,34 @@ const LowStockReport: React.FC = () => {
     );
   }, [products]);
 
-  const filteredItems = useMemo(() => {
-    if (filterStatus === 'all') {
+  // NEW: Memoized hook for search filtering
+  const searchedItems = useMemo(() => {
+    if (!searchTerm) {
       return lowStockVariants;
     }
+    const term = searchTerm.toLowerCase();
     return lowStockVariants.filter(variant => {
+      const product = products.find(p => p.id === variant.product_id);
+      return (
+        product?.name.toLowerCase().includes(term) ||
+        variant.sku?.toLowerCase().includes(term) ||
+        variant.barcode?.toLowerCase().includes(term)
+      );
+    });
+  }, [lowStockVariants, searchTerm, products]);
+
+  // MODIFIED: This now filters the result of the search
+  const filteredItems = useMemo(() => {
+    if (filterStatus === 'all') {
+      return searchedItems;
+    }
+    return searchedItems.filter(variant => {
       const isOrdered = !!(variant as any).last_ordered_at;
       if (filterStatus === 'ordered') return isOrdered;
       if (filterStatus === 'pending') return !isOrdered;
       return false;
     });
-  }, [lowStockVariants, filterStatus]);
+  }, [searchedItems, filterStatus]);
 
   const formatDate = (isoString: string | null) => {
     if (!isoString) return '';
@@ -36,7 +55,6 @@ const LowStockReport: React.FC = () => {
   if (loading) {
     return <div className="p-6 flex justify-center"><LoadingSpinner /></div>;
   }
-
   if (error) {
     return <div className="p-6 text-red-600">Error loading low stock items: {error}</div>;
   }
@@ -49,10 +67,22 @@ const LowStockReport: React.FC = () => {
           <p className="text-gray-600">Monitor and manage items that need reordering.</p>
         </div>
         <div className="flex items-center space-x-2 bg-white p-1.5 rounded-lg shadow-sm border">
-          <Button variant={filterStatus === 'all' ? 'primary' : 'outline'} onClick={() => setFilterStatus('all')} size="sm">All ({lowStockVariants.length})</Button>
-          <Button variant={filterStatus === 'pending' ? 'primary' : 'outline'} onClick={() => setFilterStatus('pending')} size="sm">Pending ({lowStockVariants.filter(v => !(v as any).last_ordered_at).length})</Button>
-          <Button variant={filterStatus === 'ordered' ? 'primary' : 'outline'} onClick={() => setFilterStatus('ordered')} size="sm">Ordered ({lowStockVariants.filter(v => (v as any).last_ordered_at).length})</Button>
+          <Button variant={filterStatus === 'all' ? 'primary' : 'outline'} onClick={() => setFilterStatus('all')} size="sm">All ({searchedItems.length})</Button>
+          <Button variant={filterStatus === 'pending' ? 'primary' : 'outline'} onClick={() => setFilterStatus('pending')} size="sm">Pending ({searchedItems.filter(v => !(v as any).last_ordered_at).length})</Button>
+          <Button variant={filterStatus === 'ordered' ? 'primary' : 'outline'} onClick={() => setFilterStatus('ordered')} size="sm">Ordered ({searchedItems.filter(v => (v as any).last_ordered_at).length})</Button>
         </div>
+      </div>
+      
+      {/* NEW: Search bar */}
+      <div className="bg-white p-4 rounded-lg shadow-md">
+        <Input
+          id="low-stock-search"
+          placeholder="Search by Product Name, SKU, or Barcode..."
+          icon={<Search size={16} className="text-gray-400" />}
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="pl-10"
+        />
       </div>
 
       <div className="space-y-4">
@@ -63,14 +93,10 @@ const LowStockReport: React.FC = () => {
             return (
               <div key={variant.id} className="bg-white rounded-lg shadow-md border border-gray-200 hover:border-purple-400 transition-all duration-300 p-4">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                  
-                  {/* Product Info */}
                   <div className="md:col-span-4">
                     <p className="font-bold text-lg text-gray-800">{product?.name || 'N/A'}</p>
                     <p className="text-sm text-gray-600">{variant.size} / {variant.color}</p>
                   </div>
-
-                  {/* Identifiers */}
                   <div className="md:col-span-3 space-y-1 text-sm">
                      <div className="flex items-center text-gray-700">
                         <p className="font-mono bg-gray-100 px-2 py-0.5 rounded">{variant.sku || 'N/A'}</p>
@@ -80,16 +106,12 @@ const LowStockReport: React.FC = () => {
                         <p>{variant.barcode || 'N/A'}</p>
                      </div>
                   </div>
-
-                  {/* Stock Level */}
                   <div className="md:col-span-2 text-center">
                     <p className="text-sm text-gray-500">Stock</p>
                     <p className="text-2xl font-bold text-red-600">{variant.stock}
                       <span className="text-lg text-gray-400 font-medium"> / {variant.low_stock_threshold}</span>
                     </p>
                   </div>
-                  
-                  {/* Order Status */}
                   <div className="md:col-span-3 flex flex-col items-end space-y-2">
                     {isOrdered ? (
                       <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-green-100 text-green-800">
@@ -102,8 +124,6 @@ const LowStockReport: React.FC = () => {
                         Pending Order
                       </span>
                     )}
-
-                    {/* Actions */}
                     <div className="flex items-center space-x-2">
                       {!isOrdered && (
                         <Button size="sm" variant="secondary" onClick={() => markVariantAsOrdered(variant.id)}>
@@ -115,7 +135,6 @@ const LowStockReport: React.FC = () => {
                       </Button>
                     </div>
                   </div>
-
                 </div>
               </div>
             );
@@ -123,8 +142,8 @@ const LowStockReport: React.FC = () => {
         ) : (
           <div className="text-center text-gray-500 py-20 bg-white rounded-lg shadow-sm border">
             <PackageSearch className="h-16 w-16 mx-auto text-gray-400 mb-4" />
-            <p className="text-xl font-semibold">All Clear!</p>
-            <p className="text-gray-600">There are no items matching your filter.</p>
+            <p className="text-xl font-semibold">No Items Found</p>
+            <p className="text-gray-600">Try adjusting your search or filter.</p>
           </div>
         )}
       </div>

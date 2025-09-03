@@ -6,25 +6,26 @@ import Button from '../ui/Button';
 import CustomerFormModal from '../Customers/CustomerFormModal';
 import { useCustomers } from '../../hooks/Customers/useCustomers';
 import { CustomerFormData } from '../Customers/types';
-import { CustomerWithRewardPoints } from '../../hooks/Customers/useCustomers';
+import { CustomerWithRewardPoints } from '../../hooks/pos/usePOS';
 
 interface CustomerSelectorProps {
   customers: CustomerWithRewardPoints[];
   selectedCustomer: CustomerWithRewardPoints | null;
   setSelectedCustomer: (customer: CustomerWithRewardPoints | null) => void;
   setPointsToRedeem: (points: number) => void;
+  clientId: string | null;
+  clearSearch: () => void;
+  searchTerm: string;
+  setSearchTerm: (term: string) => void;
 }
 
 const CustomerSelector: React.FC<CustomerSelectorProps> = ({
-  customers,
-  selectedCustomer,
-  setSelectedCustomer,
-  setPointsToRedeem,
+  customers, selectedCustomer, setSelectedCustomer, setPointsToRedeem, clientId,
+  clearSearch, searchTerm, setSearchTerm
 }) => {
   const { showNotification } = useNotification();
   const { addCustomer } = useCustomers();
 
-  const [searchTerm, setSearchTerm] = useState('');
   const [showCustomerList, setShowCustomerList] = useState(false);
   const [showAddCustomerModal, setShowAddCustomerModal] = useState(false);
   const [redeemInput, setRedeemInput] = useState('');
@@ -33,8 +34,6 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
     if (!selectedCustomer) {
       setPointsToRedeem(0);
       setRedeemInput('');
-    } else {
-      setRedeemInput(selectedCustomer.totalRewardPoints > 0 ? selectedCustomer.totalRewardPoints.toString() : '0');
     }
   }, [selectedCustomer, setPointsToRedeem]);
   
@@ -46,23 +45,32 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
   
   const handleAddCustomerSubmit = async (formData: CustomerFormData) => {
     try {
-      const newCustomer = await addCustomer(formData);
-      // The useCustomers hook will refetch, but we can optimistically select
-      showNotification('New customer added successfully!', 'success');
-      setShowAddCustomerModal(false);
-      handleSelectCustomer({ ...newCustomer, totalRewardPoints: 0, expiringPointsInNextMonth: [] });
+      const newCustomerData = await addCustomer(formData);
+      if (newCustomerData) {
+        showNotification('New customer added successfully!', 'success');
+        setShowAddCustomerModal(false);
+        handleSelectCustomer({ ...newCustomerData, totalRewardPoints: 0, expiringPointsInNextMonth: [] });
+      }
     } catch (err: any) {
-      // Notification is handled in the hook, but we log here too
       console.error(`Error adding customer from POS: ${err.message}`);
     }
   };
   
+  // NEW: Handler for the "Add New Customer" button with validation
+  const handleOpenAddCustomerModal = () => {
+    if (/^\d{10}$/.test(searchTerm)) {
+      setShowAddCustomerModal(true);
+    } else {
+      showNotification('Please enter a valid 10-digit mobile number to add a new customer.', 'error');
+    }
+  };
+
   const handleRedeemPoints = () => {
     if (!selectedCustomer) return;
     const pointsToApply = parseInt(redeemInput);
     if (isNaN(pointsToApply) || pointsToApply < 0 || pointsToApply > selectedCustomer.totalRewardPoints) {
       showNotification(`Please enter a valid number up to ${selectedCustomer.totalRewardPoints}.`, 'error');
-      setRedeemInput(selectedCustomer.totalRewardPoints.toString());
+      setRedeemInput(String(selectedCustomer.totalRewardPoints));
       setPointsToRedeem(0);
       return;
     }
@@ -114,7 +122,8 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
           ) : (
             <div className="p-2 text-center text-gray-500 text-sm">
               No customer found.
-              <Button variant="link" size="sm" icon={<Plus />} onClick={() => setShowAddCustomerModal(true)}>Add New Customer</Button>
+              {/* MODIFIED: Use the new handler with validation */}
+              <Button variant="link" size="sm" icon={<Plus />} onClick={handleOpenAddCustomerModal}>Add New Customer</Button>
             </div>
           )}
         </div>
@@ -124,7 +133,7 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
         <CustomerFormModal
           isOpen={showAddCustomerModal}
           onClose={() => setShowAddCustomerModal(false)}
-          initialMobile={/^\d{10}$/.test(searchTerm) ? searchTerm : ''}
+          initialMobile={searchTerm}
           onSubmit={handleAddCustomerSubmit}
         />
       )}

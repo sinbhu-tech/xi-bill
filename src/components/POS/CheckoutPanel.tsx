@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react'; // Import useState
 import { CartItem, CustomerWithRewardPoints } from '../../hooks/pos/usePOS';
 import { Offer, Sale } from '../../types/common';
 import CustomerSelector from './CustomerSelector';
@@ -33,6 +33,15 @@ const CheckoutPanel: React.FC<CheckoutPanelProps> = ({
   pointsToRedeem, setPointsToRedeem, subtotal, totalDiscount, finalTotalAmount, paymentMethod,
   setPaymentMethod, processSale, clearCart, isProcessingSale, clientId, totalItems,
 }) => {
+  // NEW: State for customer search term
+  const [customerSearchTerm, setCustomerSearchTerm] = useState('');
+
+  // NEW: Clear function that also clears the search term
+  const handleClear = () => {
+    clearCart();
+    setCustomerSearchTerm('');
+  };
+
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto pr-2">
@@ -42,6 +51,9 @@ const CheckoutPanel: React.FC<CheckoutPanelProps> = ({
           setSelectedCustomer={setSelectedCustomer}
           setPointsToRedeem={setPointsToRedeem}
           clientId={clientId}
+          clearSearch={() => setCustomerSearchTerm('')}
+          searchTerm={customerSearchTerm}
+          setSearchTerm={setCustomerSearchTerm}
         />
         <OfferSelector
           offers={offers}
@@ -65,7 +77,6 @@ const CheckoutPanel: React.FC<CheckoutPanelProps> = ({
           <Button
             variant="gradient"
             onClick={processSale}
-            // FIX: Removed '!selectedCustomer' so the button can be clicked to trigger the validation.
             disabled={cart.length === 0 || isProcessingSale}
             className="w-full"
           >
@@ -73,7 +84,7 @@ const CheckoutPanel: React.FC<CheckoutPanelProps> = ({
           </Button>
           <Button
             variant="outline"
-            onClick={clearCart}
+            onClick={handleClear} // Use the new clear handler
             disabled={cart.length === 0 || isProcessingSale}
             className="w-full"
           >
