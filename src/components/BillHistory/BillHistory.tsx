@@ -61,7 +61,10 @@ const BillHistory: React.FC = () => {
       <div className="p-4 md:p-6">
         <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-4 gap-4">
           <h1 className="text-2xl font-bold">Bill History & Returns</h1>
-          <Button onClick={() => refetch()} variant="outline" size="sm" icon={<RefreshCw size={16}/>}>Refresh</Button>
+          {/* <Button onClick={() => refetch()} variant="outline" size="sm" icon={<RefreshCw size={16}/>}>Refresh</Button> */}
+          <Button onClick={() => refetch()} icon={<RefreshCw size={16} />}>
+            Refresh
+          </Button>
         </div>
         
         <div className="mb-4">

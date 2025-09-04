@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/Table';
 import Button from '../ui/Button';
+import { RefreshCw } from 'lucide-react';
 
 interface DateRange {
   startDate: Date;
@@ -93,7 +94,10 @@ export default function Analytics() {
               <SelectItem value="reseller">Resellers</SelectItem>
             </SelectContent>
           </Select>
-          <Button onClick={refetch}>Refresh</Button>
+          {/* <Button onClick={refetch}>Refresh</Button> */}
+          <Button onClick={() => refetch()} icon={<RefreshCw size={16} />}>
+            Refresh
+          </Button>
         </div>
       </div>
 

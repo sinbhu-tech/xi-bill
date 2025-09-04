@@ -66,8 +66,11 @@ const Offers: React.FC = () => {
         <h1 className="text-2xl font-bold text-gray-800">Offers & Discounts</h1>
         {/* --- FIX: Add a refresh button --- */}
         <div className="flex items-center space-x-2">
-          <Button onClick={() => refetch()} variant="outline" size="icon" title="Refresh Data">
+          {/* <Button onClick={() => refetch()} variant="outline" size="icon" title="Refresh Data">
             <RefreshCw className="h-4 w-4" />
+          </Button> */}
+          <Button onClick={() => refetch()} icon={<RefreshCw size={16} />}>
+            Refresh
           </Button>
           <Button onClick={openAddForm} icon={<Plus className="h-4 w-4" />}>Add Offer</Button>
         </div>

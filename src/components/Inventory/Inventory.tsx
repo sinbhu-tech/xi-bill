@@ -131,7 +131,9 @@ const Inventory: React.FC = () => {
         <h1 className="text-2xl font-bold text-gray-800">Inventory Management</h1>
         {/* MODIFIED: Added flex-wrap for smaller screens */}
         <div className="flex items-center gap-2 flex-wrap">
-           <Button onClick={() => refetch()} variant="outline" size="icon" title="Refresh Data"><RefreshCw className="h-4 w-4" /></Button>
+           {/* <Button onClick={() => refetch()} variant="outline" size="icon" title="Refresh Data"><RefreshCw className="h-4 w-4" /></Button> */}
+           <Button onClick={() => refetch()} icon={<RefreshCw size={16} />}>
+                               Refresh</Button>
            <Button onClick={handleExport} variant="outline" size="sm" icon={<Download className="h-4 w-4"/>}>Export</Button>
            {hasPermission('inventory:bulk_update') && (<Button onClick={() => setShowBulkUpdateModal(true)} variant="secondary" size="sm">Bulk Update</Button>)}
            {hasPermission('inventory:bulk_import') && (<Button onClick={() => setShowBulkImportModal(true)} variant="secondary" size="sm" icon={<Upload className="h-4 w-4" />}>Import</Button>)}
