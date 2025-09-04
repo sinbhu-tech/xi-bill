@@ -1,10 +1,12 @@
 import { useSupabaseQuery } from './useSupabaseQuery';
 
 export function useDashboardStats(clientId: string | null) {
+  // MODIFIED: Destructure `refetch` from the useSupabaseQuery hook
   const { 
     data, 
     loading, 
-    error 
+    error,
+    refetch 
   } = useSupabaseQuery(
     'get_dashboard_stats',
     {
@@ -14,8 +16,8 @@ export function useDashboardStats(clientId: string | null) {
     }
   );
 
-  // The RPC function returns a single JSON object. This ensures we handle the data correctly.
   const statsObject = Array.isArray(data) ? data[0] : data;
 
-  return { stats: statsObject || null, loading, error };
+  // MODIFIED: Add `refetch` to the return object
+  return { stats: statsObject || null, loading, error, refetch };
 }

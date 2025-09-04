@@ -1,11 +1,11 @@
 /** @type {import('tailwindcss').Config} */
-import colors from 'tailwindcss/colors'; // Import Tailwind's colors
+import colors from 'tailwindcss/colors';
 
 export default {
+  darkMode: 'class', // NEW: Add this line to disable automatic dark mode
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
-      // --- Add this colors object ---
       colors: {
         primary: colors.blue,
       },
