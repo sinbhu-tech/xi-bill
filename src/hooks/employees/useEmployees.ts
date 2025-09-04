@@ -29,7 +29,6 @@ export const useEmployees = () => {
     select: '*, roles(name)',
   });
   
-  // This useMemo is now always called, fixing the hook order bug.
   const filteredEmployees = useMemo(() => {
     if (!user || !employees) return [];
     return (employees as Employee[]).filter(employee => employee.user_id !== user.id);
@@ -52,10 +51,7 @@ export const useEmployees = () => {
     const { error } = await supabase.functions.invoke('delete-employee', { 
       body: { employeeId } 
     });
-    if (error) { 
-      showNotification(`Error deleting employee: ${error.message}`, 'error'); 
-      throw error; 
-    }
+    if (error) { showNotification(`Error deleting employee: ${error.message}`, 'error'); throw error; }
     showNotification('Employee deleted successfully!', 'success');
   }, [showNotification]);
   
@@ -71,6 +67,15 @@ export const useEmployees = () => {
     return data;
   }, [showNotification]);
 
+  const disableLogin = useCallback(async (userId: string) => {
+    const { error } = await supabase.functions.invoke('disable-employee-login', {
+      body: { userId }
+    });
+    if (error) { showNotification(`Error disabling login: ${error.message}`, 'error'); throw error; }
+    showNotification('Employee login has been disabled.', 'success');
+    refetch();
+  }, [showNotification, refetch]);
+  
   return { 
     employees: filteredEmployees,
     loading: loading || !user, 
@@ -80,6 +85,7 @@ export const useEmployees = () => {
     deleteEmployee,
     enableLogin,
     resetPassword,
+    disableLogin,
     refetchEmployees: refetch 
   };
 };

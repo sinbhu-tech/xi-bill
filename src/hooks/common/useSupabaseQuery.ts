@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 
-// --- FIX: Updated the options to support RPC calls ---
 interface SupabaseQueryOptions {
   select?: string;
   filter?: {
@@ -14,8 +13,8 @@ interface SupabaseQueryOptions {
     ascending: boolean;
   };
   enabled?: boolean;
-  isRpc?: boolean; // Flag to indicate an RPC call
-  params?: object; // Parameters for the RPC call
+  isRpc?: boolean;
+  params?: object;
 }
 
 export const useSupabaseQuery = (tableNameOrRpcName: string, options: SupabaseQueryOptions = {}) => {
@@ -23,10 +22,11 @@ export const useSupabaseQuery = (tableNameOrRpcName: string, options: SupabaseQu
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const optionsString = JSON.stringify(options);
+  // MODIFIED: Destructure options for a stable dependency array
+  const { enabled = true, filter, orderBy, isRpc, params, select } = options;
 
   const fetchData = useCallback(async () => {
-    if (options.enabled === false) {
+    if (enabled === false) {
       setLoading(false);
       return;
     }
@@ -37,31 +37,21 @@ export const useSupabaseQuery = (tableNameOrRpcName: string, options: SupabaseQu
     try {
       let response;
 
-      // --- FIX: Added logic to differentiate between RPC and table queries ---
-      if (options.isRpc) {
-        // This is an RPC (database function) call
-        response = await supabase.rpc(tableNameOrRpcName, options.params);
+      if (isRpc) {
+        response = await supabase.rpc(tableNameOrRpcName, params);
       } else {
-        // This is a standard table query
-        let query = supabase.from(tableNameOrRpcName).select(options.select || '*');
-
-        if (options.filter) {
-          const { column, operator, value } = options.filter;
-          query = query[operator](column, value);
+        let query = supabase.from(tableNameOrRpcName).select(select || '*');
+        if (filter) {
+          query = query[filter.operator](filter.column, filter.value);
         }
-
-        if (options.orderBy) {
-          query = query.order(options.orderBy.column, { ascending: options.orderBy.ascending });
+        if (orderBy) {
+          query = query.order(orderBy.column, { ascending: orderBy.ascending });
         }
         response = await query;
       }
 
       const { data: result, error: queryError } = response;
-
-      if (queryError) {
-        throw queryError;
-      }
-
+      if (queryError) throw queryError;
       setData(result || []);
 
     } catch (err: any) {
@@ -71,7 +61,9 @@ export const useSupabaseQuery = (tableNameOrRpcName: string, options: SupabaseQu
     } finally {
       setLoading(false);
     }
-  }, [tableNameOrRpcName, optionsString]);
+  // MODIFIED: The dependency array is now stable, preventing infinite loops.
+  // We stringify `params` as it's the only potentially complex object.
+  }, [tableNameOrRpcName, enabled, filter?.column, filter?.operator, filter?.value, orderBy?.column, orderBy?.ascending, isRpc, JSON.stringify(params), select]);
 
   useEffect(() => {
     fetchData();

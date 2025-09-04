@@ -13,7 +13,7 @@ export interface CustomerWithRewardPoints extends Customer {
 export interface BillData {
   clientInfo: ClientInfo;
   customer: CustomerWithRewardPoints | null;
-  bill: Bill;
+  bill: Bill & { total_savings?: number }; // Add total_savings to the bill type
   billItems: any[];
   pointsEarned: number;
   pointsRedeemed: number;
@@ -67,7 +67,6 @@ export function usePOS({ clientId }: UsePOSOptions) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // MODIFIED: Encapsulated fetch logic into a useCallback
   const fetchData = useCallback(async () => {
     if (!clientId) { setLoading(false); return; }
     setLoading(true);
@@ -111,7 +110,7 @@ export function usePOS({ clientId }: UsePOSOptions) {
   }, [fetchData]);
   
   const calculateDiscountValue = (offer: Offer, item: CartItem): number => {
-      switch (offer.offer_type) {
+    switch (offer.offer_type) {
       case 'PERCENTAGE': return item.subtotal * (offer.value / 100);
       case 'FLAT_AMOUNT': return Math.min(offer.value * item.quantity, item.subtotal);
       case 'BOGO_X_Y':
@@ -127,7 +126,6 @@ export function usePOS({ clientId }: UsePOSOptions) {
   };
 
   const calculateBestOffer = (item: CartItem) => {
-    // ... no changes in this function
     let bestDiscount = 0;
     let bestOfferId: string | null = null;
     item.applicableOffers.forEach(offer => {
@@ -142,26 +140,25 @@ export function usePOS({ clientId }: UsePOSOptions) {
 
   const subtotal = useMemo(() => cart.reduce((sum, item) => sum + item.subtotal, 0), [cart]);
   const totalItems = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
-  const generalOfferDiscount = useMemo(() => {
-    // ... no changes in this function
-    if (!appliedGeneralOffer || subtotal === 0) return 0;
-    let discount = 0;
-    if (appliedGeneralOffer.offer_type === 'PERCENTAGE') {
-      discount = subtotal * (appliedGeneralOffer.value / 100);
-    } else if (appliedGeneralOffer.offer_type === 'FLAT_AMOUNT') {
-      discount = appliedGeneralOffer.value;
+  
+  const { totalDiscount, finalTotalAmount } = useMemo(() => {
+    const itemLevelDiscounts = cart.reduce((sum, item) => sum + item.discount, 0);
+    const subtotalAfterItemDiscounts = subtotal - itemLevelDiscounts;
+    let generalOfferDiscount = 0;
+    if (appliedGeneralOffer && subtotalAfterItemDiscounts > 0) {
+      if (appliedGeneralOffer.offer_type === 'PERCENTAGE') {
+        generalOfferDiscount = subtotalAfterItemDiscounts * (appliedGeneralOffer.value / 100);
+      } else if (appliedGeneralOffer.offer_type === 'FLAT_AMOUNT') {
+        generalOfferDiscount = appliedGeneralOffer.value;
+      }
+      generalOfferDiscount = Math.min(generalOfferDiscount, subtotalAfterItemDiscounts);
     }
-    return Math.min(discount, subtotal);
-  }, [appliedGeneralOffer, subtotal]);
-  const totalDiscount = useMemo(() => {
-    // ... no changes in this function
-    const itemDiscounts = cart.reduce((sum, item) => sum + item.discount, 0);
-    return itemDiscounts + generalOfferDiscount;
-  }, [cart, generalOfferDiscount]);
-  const finalTotalAmount = Math.max(0, subtotal - totalDiscount - pointsToRedeem);
+    const currentTotalDiscount = itemLevelDiscounts + generalOfferDiscount;
+    const currentFinalTotal = Math.max(0, subtotal - currentTotalDiscount - pointsToRedeem);
+    return { totalDiscount: currentTotalDiscount, finalTotalAmount: currentFinalTotal };
+  }, [cart, subtotal, appliedGeneralOffer, pointsToRedeem]);
 
   const addProductVariantToCart = useCallback((variant: ProductVariantWithFullProduct) => {
-    // ... no changes in this function
     setCart((prevCart) => {
       const existingItem = prevCart.find((item) => item.id === variant.id);
       const itemPrice = variant.products.price;
@@ -190,7 +187,6 @@ export function usePOS({ clientId }: UsePOSOptions) {
   }, []);
 
   const updateCartItemOffer = useCallback((variantId: string, offerId: string | null) => {
-    // ... no changes in this function
     setCart(currentCart => currentCart.map(item => {
       if (item.id === variantId) {
         const selectedOffer = offers.find(o => o.id === offerId);
@@ -203,8 +199,8 @@ export function usePOS({ clientId }: UsePOSOptions) {
       return item;
     }));
   }, [offers]);
+
   const updateCartItemQuantity = useCallback((variantId: string, newQuantity: number) => {
-    // ... no changes in this function
     setCart((prevCart) => {
       if (newQuantity <= 0) { return prevCart.filter((item) => item.id !== variantId); }
       return prevCart.map((item) => {
@@ -216,21 +212,21 @@ export function usePOS({ clientId }: UsePOSOptions) {
         return item;
       });
     });
-  }, [offers]);
+  }, []);
+
   const removeProductFromCart = useCallback((variantId: string) => {
-    // ... no changes in this function
     setCart((prevCart) => prevCart.filter((item) => item.id !== variantId));
   }, []);
+
   const clearCart = useCallback(() => {
-    // ... no changes in this function
     setCart([]);
     setSelectedCustomer(null);
     setAppliedGeneralOffer(null);
     setPointsToRedeem(0);
     setPaymentMethod('Cash');
   }, []);
+
   const processSale = useCallback(async () => {
-    // ... no changes in this function
     if (cart.length === 0) {
         showNotification('Cart is empty. Please add products to proceed.', 'info');
         return;
@@ -246,34 +242,48 @@ export function usePOS({ clientId }: UsePOSOptions) {
       
       setIsProcessingSale(true);
       try {
-        const { data: newBill, error } = await supabase.rpc('process_sale', {
-          p_client_id: clientId, p_customer_id: selectedCustomer.id,
+        const { data: saleResult, error } = await supabase.rpc('process_sale', {
+          p_client_id: clientId, 
+          p_customer_id: selectedCustomer.id,
           p_cart_items: cart.map(item => ({
-            product_variant_id: item.id, quantity: item.quantity,
-            price_at_sale: item.product_base_price, discount_amount: item.discount,
+            product_variant_id: item.id, 
+            quantity: item.quantity,
+            price_at_sale: item.product_base_price, 
+            discount_amount: item.discount,
           })),
-          p_payment_method: paymentMethod, p_points_redeemed: pointsToRedeem,
-          p_total_discount: totalDiscount, p_final_total: finalTotalAmount,
+          p_payment_method: paymentMethod, 
+          p_points_redeemed: pointsToRedeem,
           p_subtotal: subtotal,
+          p_applied_general_offer_id: appliedGeneralOffer?.id || null
         });
   
         if (error) throw error;
   
         showNotification('Sale processed successfully!', 'success');
         
-        const generatedBillData: BillData = {
-          clientInfo, customer: selectedCustomer, bill: newBill,
-          billItems: cart.map(item => {
-            const appliedOffer = offers.find(o => o.id === item.appliedOfferId);
+        const newBill = saleResult.bill;
+        const newBillItems = saleResult.bill_items.map((dbItem: any) => {
+            const cartItem = cart.find(c => c.id === dbItem.product_variant_id);
+            const offerId = dbItem.applied_offer_id || cartItem?.appliedOfferId;
+            const appliedOffer = offers.find(o => o.id === offerId);
             return {
-              id: item.id, product_name: item.product_name, size: item.size, color: item.color,
-              quantity: item.quantity, price_at_sale: item.product_base_price,
-              total_price: item.subtotal, appliedOffer: appliedOffer || null,
-              discount: item.discount,
+                ...dbItem,
+                product_name: cartItem?.product_name || 'Unknown',
+                size: cartItem?.size || '',
+                color: cartItem?.color || '',
+                appliedOffer: appliedOffer || null
             };
-          }),
-          pointsEarned: newBill.points_earned, pointsRedeemed: pointsToRedeem,
-          appliedOffer: appliedGeneralOffer, totalItems,
+        });
+
+        const generatedBillData: BillData = {
+          clientInfo, 
+          customer: selectedCustomer, 
+          bill: newBill,
+          billItems: newBillItems,
+          pointsEarned: newBill.points_earned, 
+          pointsRedeemed: pointsToRedeem,
+          appliedOffer: appliedGeneralOffer, 
+          totalItems,
         };
   
         setBillData(generatedBillData);

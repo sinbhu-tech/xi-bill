@@ -1,4 +1,5 @@
-import React, { useState } from 'react'; // Import useState
+// src/components/POS/CheckoutPanel.tsx
+import React, { useState } from 'react';
 import { CartItem, CustomerWithRewardPoints } from '../../hooks/pos/usePOS';
 import { Offer, Sale } from '../../types/common';
 import CustomerSelector from './CustomerSelector';
@@ -33,10 +34,8 @@ const CheckoutPanel: React.FC<CheckoutPanelProps> = ({
   pointsToRedeem, setPointsToRedeem, subtotal, totalDiscount, finalTotalAmount, paymentMethod,
   setPaymentMethod, processSale, clearCart, isProcessingSale, clientId, totalItems,
 }) => {
-  // NEW: State for customer search term
   const [customerSearchTerm, setCustomerSearchTerm] = useState('');
 
-  // NEW: Clear function that also clears the search term
   const handleClear = () => {
     clearCart();
     setCustomerSearchTerm('');
@@ -54,6 +53,7 @@ const CheckoutPanel: React.FC<CheckoutPanelProps> = ({
           clearSearch={() => setCustomerSearchTerm('')}
           searchTerm={customerSearchTerm}
           setSearchTerm={setCustomerSearchTerm}
+          pointsToRedeem={pointsToRedeem} // Pass points down for Reset feature
         />
         <OfferSelector
           offers={offers}
@@ -84,7 +84,7 @@ const CheckoutPanel: React.FC<CheckoutPanelProps> = ({
           </Button>
           <Button
             variant="outline"
-            onClick={handleClear} // Use the new clear handler
+            onClick={handleClear} 
             disabled={cart.length === 0 || isProcessingSale}
             className="w-full"
           >

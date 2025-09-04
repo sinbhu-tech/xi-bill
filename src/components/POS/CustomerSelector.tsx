@@ -1,3 +1,4 @@
+// src/components/POS/CustomerSelector.tsx
 import React, { useState, useEffect } from 'react';
 import { Plus } from 'lucide-react';
 import { useNotification } from '../../context/NotificationContext';
@@ -12,6 +13,7 @@ interface CustomerSelectorProps {
   customers: CustomerWithRewardPoints[];
   selectedCustomer: CustomerWithRewardPoints | null;
   setSelectedCustomer: (customer: CustomerWithRewardPoints | null) => void;
+  pointsToRedeem: number; // For knowing when to show "Remove" button
   setPointsToRedeem: (points: number) => void;
   clientId: string | null;
   clearSearch: () => void;
@@ -20,7 +22,7 @@ interface CustomerSelectorProps {
 }
 
 const CustomerSelector: React.FC<CustomerSelectorProps> = ({
-  customers, selectedCustomer, setSelectedCustomer, setPointsToRedeem, clientId,
+  customers, selectedCustomer, setSelectedCustomer, pointsToRedeem, setPointsToRedeem, clientId,
   clearSearch, searchTerm, setSearchTerm
 }) => {
   const { showNotification } = useNotification();
@@ -41,6 +43,12 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
     setSelectedCustomer(customer);
     setSearchTerm(customer.mobile);
     setShowCustomerList(false);
+    // --- FEATURE 2: Auto-populate redeem input with max points ---
+    if (customer.totalRewardPoints > 0) {
+      setRedeemInput(String(customer.totalRewardPoints));
+    } else {
+      setRedeemInput('');
+    }
   };
   
   const handleAddCustomerSubmit = async (formData: CustomerFormData) => {
@@ -56,7 +64,6 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
     }
   };
   
-  // NEW: Handler for the "Add New Customer" button with validation
   const handleOpenAddCustomerModal = () => {
     if (/^\d{10}$/.test(searchTerm)) {
       setShowAddCustomerModal(true);
@@ -78,6 +85,15 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
     showNotification(`${pointsToApply} points applied successfully.`, 'success');
   };
 
+  // --- FEATURE 3: Function to remove applied points ---
+  const handleRemovePoints = () => {
+    setPointsToRedeem(0);
+    if (selectedCustomer) {
+      setRedeemInput(String(selectedCustomer.totalRewardPoints));
+    }
+    showNotification('Redeemed points removed.', 'info');
+  };
+
   const filteredCustomers = customers.filter(customer =>
     customer.mobile.includes(searchTerm)
   );
@@ -94,6 +110,7 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
           onChange={(e) => setSearchTerm(e.target.value)}
           onFocus={() => setShowCustomerList(true)}
           className="flex-1"
+          autoComplete="off"
         />
       </div>
 
@@ -107,7 +124,12 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
       {selectedCustomer && selectedCustomer.totalRewardPoints > 0 && (
         <div className="mt-2 flex items-end space-x-2">
           <Input id="redeem-points" label="Redeem Points" type="number" value={redeemInput} onChange={(e) => setRedeemInput(e.target.value)} />
-          <Button variant="secondary" size="sm" onClick={handleRedeemPoints}>Apply</Button>
+          {/* --- FEATURE 3: Conditionally render Apply/Remove button --- */}
+          {pointsToRedeem > 0 ? (
+            <Button variant="danger" size="sm" onClick={handleRemovePoints}>Remove</Button>
+          ) : (
+            <Button variant="secondary" size="sm" onClick={handleRedeemPoints}>Apply</Button>
+          )}
         </div>
       )}
 
@@ -122,7 +144,6 @@ const CustomerSelector: React.FC<CustomerSelectorProps> = ({
           ) : (
             <div className="p-2 text-center text-gray-500 text-sm">
               No customer found.
-              {/* MODIFIED: Use the new handler with validation */}
               <Button variant="link" size="sm" icon={<Plus />} onClick={handleOpenAddCustomerModal}>Add New Customer</Button>
             </div>
           )}

@@ -1,22 +1,15 @@
-import React, { createContext, useState, useEffect, useContext, ReactNode } from 'react';
+import React, { createContext, useState, useEffect, useContext, ReactNode, useMemo } from 'react'; // NEW: Imported useMemo
 import { supabase } from '../lib/supabase';
 import { Session, User as SupabaseUser, UserAppMetadata } from '@supabase/supabase-js';
 
-// NEW: Define the structure for the client settings object
 export interface ClientSettings {
   id: string;
   business_name: string;
-  barcode_symbology: {
-    id: string;
-    name: string;
-    identifier: string;
-  } | null;
   print_template: {
     id: string;
     name: string;
     identifier: string;
   } | null;
-  // Add other client fields as needed
 }
 
 export interface AppUser extends SupabaseUser {
@@ -29,7 +22,7 @@ export interface AppUser extends SupabaseUser {
 
 interface UserContextType {
   user: AppUser | null;
-  client: ClientSettings | null; // NEW: Add client to the context
+  client: ClientSettings | null;
   session: Session | null;
   loading: boolean;
   logout: () => Promise<void>;
@@ -41,7 +34,7 @@ const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AppUser | null>(null);
-  const [client, setClient] = useState<ClientSettings | null>(null); // NEW: State for client settings
+  const [client, setClient] = useState<ClientSettings | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [permissions, setPermissions] = useState<string[]>([]);
@@ -63,14 +56,13 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     return null;
   };
   
-  // NEW: Function to fetch the full client details
   const fetchClientDetails = async (clientId: string) => {
+    // Simplified select based on latest changes
     const { data, error } = await supabase
       .from('clients')
       .select(`
         id,
         business_name,
-        barcode_symbology:barcode_symbologies (id, name, identifier),
         print_template:print_templates (id, name, identifier)
       `)
       .eq('id', clientId)
@@ -104,9 +96,9 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       setUser(appUser);
       setLoading(false);
 
-      if (appUser?.client_id) { // MODIFIED: Check for appUser
+      if (appUser?.client_id) {
         await fetchPermissions();
-        await fetchClientDetails(appUser.client_id); // Fetch client details on initial load
+        await fetchClientDetails(appUser.client_id);
       } else {
         setPermissions([]);
         setPermissionsLoading(false);
@@ -121,9 +113,9 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       setSession(newSession);
       setUser(appUser);
 
-      if (appUser?.client_id) { // MODIFIED: Check for appUser
+      if (appUser?.client_id) {
         fetchPermissions();
-        fetchClientDetails(appUser.client_id); // Fetch client details on auth change
+        fetchClientDetails(appUser.client_id);
       } else {
         setPermissions([]);
         setPermissionsLoading(false);
@@ -140,7 +132,16 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     await supabase.auth.signOut();
   };
 
-  const value = { user, client, session, loading, logout, permissions, permissionsLoading };
+  // MODIFIED: Wrapped the context value in useMemo to prevent unnecessary re-renders
+  const value = useMemo(() => ({
+    user, 
+    client, 
+    session, 
+    loading, 
+    logout, 
+    permissions, 
+    permissionsLoading
+  }), [user, client, session, loading, permissions, permissionsLoading]);
 
   return (
     <UserContext.Provider value={value}>
