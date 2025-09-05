@@ -250,6 +250,7 @@ export function usePOS({ clientId }: UsePOSOptions) {
             quantity: item.quantity,
             price_at_sale: item.product_base_price, 
             discount_amount: item.discount,
+            applied_offer_id: item.appliedOfferId // FIX: This line now sends the offer ID to the backend
           })),
           p_payment_method: paymentMethod, 
           p_points_redeemed: pointsToRedeem,
@@ -294,7 +295,7 @@ export function usePOS({ clientId }: UsePOSOptions) {
       } finally {
         setIsProcessingSale(false);
       }
-  }, [cart, selectedCustomer, paymentMethod, totalDiscount, finalTotalAmount, pointsToRedeem, clientId, appliedGeneralOffer, showNotification, clientInfo, offers, subtotal, totalItems]);
+  }, [cart, selectedCustomer, paymentMethod, appliedGeneralOffer, pointsToRedeem, clientId, showNotification, clientInfo, offers, subtotal, totalItems]);
   
   return {
     cart, productVariants, customers, offers, selectedCustomer, paymentMethod, appliedOffer: appliedGeneralOffer, pointsToRedeem,

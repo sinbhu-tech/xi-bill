@@ -14,7 +14,7 @@ interface ReturnModalProps {
 interface ReturnItemState {
   bill_item_id: string;
   product_name: string;
-  price_at_sale: number;
+  price_per_unit_for_refund: number; // MODIFIED: Renamed for clarity
   max_return_quantity: number;
   return_quantity: number;
 }
@@ -29,13 +29,17 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, bill }) => {
     if (bill) {
       const items = bill.bill_items
         .filter(item => (item.quantity - item.quantity_returned) > 0)
-        .map(item => ({
-          bill_item_id: item.id,
-          product_name: `${item.product_variants?.products?.name} (${item.product_variants?.size}/${item.product_variants?.color})`,
-          price_at_sale: item.price_at_sale,
-          max_return_quantity: item.quantity - item.quantity_returned,
-          return_quantity: 0,
-        }));
+        .map(item => {
+          // FIX: Calculate the actual price paid per unit for the refund
+          const pricePerUnitAfterDiscount = item.price_after_discount / item.quantity;
+          return {
+            bill_item_id: item.id,
+            product_name: `${item.product_variants?.products?.name} (${item.product_variants?.size}/${item.product_variants?.color})`,
+            price_per_unit_for_refund: pricePerUnitAfterDiscount,
+            max_return_quantity: item.quantity - item.quantity_returned,
+            return_quantity: 0,
+          };
+        });
       setReturnItems(items);
       setReturnType('REFUND');
     } else {
@@ -44,8 +48,9 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, bill }) => {
   }, [bill]);
 
   const totalRefundAmount = useMemo(() => {
+    // FIX: Calculate total using the corrected post-discount price
     return returnItems.reduce((total, item) => {
-      return total + (item.return_quantity * item.price_at_sale);
+      return total + (item.return_quantity * item.price_per_unit_for_refund);
     }, 0);
   }, [returnItems]);
 
@@ -102,12 +107,14 @@ const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, bill }) => {
             <div key={item.bill_item_id} className="flex flex-col md:grid md:grid-cols-4 items-center gap-4 p-2 border-b">
               <div className="md:col-span-2 text-center md:text-left">
                 <p className="font-medium">{item.product_name}</p>
-                <p className="text-sm text-gray-500 md:hidden">Max: {item.max_return_quantity} @ ₹{item.price_at_sale.toLocaleString('en-IN')}</p>
+                {/* FIX: Display the correct price per unit */}
+                <p className="text-sm text-gray-500 md:hidden">Max: {item.max_return_quantity} @ ₹{item.price_per_unit_for_refund.toLocaleString('en-IN')}</p>
               </div>
               <span className="hidden md:block text-sm text-center">
                 Max: {item.max_return_quantity}
                 <br/>
-                (@ ₹{item.price_at_sale.toLocaleString('en-IN')})
+                {/* FIX: Display the correct price per unit */}
+                (@ ₹{item.price_per_unit_for_refund.toLocaleString('en-IN')})
               </span>
               <div className="md:col-span-1 w-full">
                 <Input
